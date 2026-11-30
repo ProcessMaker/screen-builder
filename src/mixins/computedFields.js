@@ -21,8 +21,7 @@ export default {
         } else {
           // Create a new function with the expression and bind the data context
           // eslint-disable-next-line no-new-func
-          value = new Function(expression).bind(data);
-          return { result: value(), error: null };
+          value = new Function(expression).bind(data)();
         }
 
         if (value instanceof Date) {
