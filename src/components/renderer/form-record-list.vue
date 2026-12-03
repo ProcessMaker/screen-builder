@@ -73,14 +73,19 @@
                 mustache(field.key, item)
               }}</span>
             </template>
-            <template v-else-if="isImage(field, item)">
-              <img :src="mustache(field.key, item)" style="record-list-image" />
+            <template v-else-if="cellImages(field, item).length">
+              <img
+                v-for="(src, imgIndex) in cellImages(field, item)"
+                :key="`${field.key}-${imgIndex}`"
+                :src="src"
+                class="record-list-image"
+              />
             </template>
             <template v-else-if="isWebEntryFile(field, item)">
               {{ formatIfWebEntryFile(field, item) }}
             </template>
             <template v-else>
-              {{ formatIfDate(mustache(field.key, item)) }}
+              {{ formatCellDisplay(field, item) }}
             </template>
 
           </template>
@@ -271,6 +276,7 @@ import {
   getCollectionRowKey,
   remapCollectionRowData
 } from "./form-record-list-selection";
+import { collectDataImages } from "./form-record-list-images";
 
 const jsonOptionsActionsColumn = {
   key: "__actions",
@@ -953,11 +959,19 @@ export default {
     formatIfDate(string) {
       return dateUtils.formatIfDate(string);
     },
-    isImage(field, item) {
-      const content = _.get(item, field.key);
-      return (
-        typeof content === "string" && content.substr(0, 11) === "data:image/"
-      );
+    /**
+     * data:image strings and nested loop values that embed them.
+     * Used so Record List columns do not print raw base64/JSON.
+     */
+    cellImages(field, item) {
+      return collectDataImages(_.get(item, field.key));
+    },
+    formatCellDisplay(field, item) {
+      const content = this.mustache(field.key, item);
+      if (content !== null && typeof content === "object") {
+        return "";
+      }
+      return this.formatIfDate(content);
     },
     isWebEntryFile(field, item) {
       const content = _.get(item, field.key);
@@ -1296,6 +1310,13 @@ export default {
 
 .record-list-table-secondary {
   @include record-list-table($secondary-bg-color, $secondary-border-color);
+}
+
+.record-list-image {
+  display: block;
+  max-width: 100%;
+  max-height: 80px;
+  margin: 2px 0;
 }
 
 </style>
