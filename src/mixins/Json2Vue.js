@@ -8,6 +8,9 @@ let screenRenderer;
 
 export default {
   mixins: extensions,
+  inject: {
+    nestedScreenReferences: { default: null },
+  },
   props: {
     value: Object,
     _parent: null,
@@ -415,6 +418,7 @@ export default {
       properties[`@${event}`] = code;
     },
     addValidationRulesLoader(component, definition) {
+      const nestedScreenReferences = this.nestedScreenReferences;
       const firstPage = parseInt(this.currentPage) || 0;
       function getKeys(input) {
         if (input instanceof Array) {
@@ -456,6 +460,7 @@ export default {
         // Asynchronous loading of validations
         const validations = {};
         await ValidationsFactory(definition, {
+          nestedScreenReferences,
           screen: definition,
           firstPage,
           isMobile: this.isMobile,
@@ -471,7 +476,7 @@ export default {
     countElements(definition) {
       return new Promise((resolve) => {
         const allElements = [];
-        CountElements(definition, { screen: definition })
+        CountElements(definition, { screen: definition, nestedScreenReferences: this.nestedScreenReferences })
           .countItems(allElements)
           .then(() => {
             resolve(allElements);

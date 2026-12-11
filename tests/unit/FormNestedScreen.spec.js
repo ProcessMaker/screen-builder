@@ -116,6 +116,7 @@ describe('FormNestedScreen design mode watchers', () => {
         customCSS: null,
         watchers: [],
         screenTitle: null,
+        screen: 1,
         ancestorScreens: [],
         $attrs: {},
         $root: { $emit: jest.fn() },
@@ -149,6 +150,7 @@ describe('FormNestedScreen design mode watchers', () => {
         customCSS: null,
         watchers: [],
         screenTitle: null,
+        screen: 1,
         ancestorScreens: [],
         $attrs: {},
         $root: { $emit: jest.fn() },
@@ -169,5 +171,36 @@ describe('FormNestedScreen design mode watchers', () => {
     await FormNestedScreen.methods.loadScreen.call(context, 1);
 
     expect(context.watchers).toEqual(watchers);
+  });
+});
+
+describe('FormNestedScreen missing linked screen', () => {
+  test('uses the builder lookup for an unavailable nested screen', async () => {
+    const context = {
+      screen: 11,
+      nestedScreenReferences: { load: jest.fn().mockResolvedValue(null) },
+      $dataProvider: { getScreen: jest.fn() },
+      $root: { $emit: jest.fn() },
+    };
+
+    await FormNestedScreen.methods.loadScreen.call(context, 11);
+
+    expect(context.nestedScreenReferences.load).toHaveBeenCalledWith(11);
+    expect(context.$dataProvider.getScreen).not.toHaveBeenCalled();
+    expect(context.$root.$emit).not.toHaveBeenCalled();
+    expect(context.config[0].items).toHaveLength(0);
+  });
+
+  test('discards a response for the previous screen after the reference changes', async () => {
+    const context = {
+      screen: 12,
+      nestedScreenReferences: {
+        load: jest.fn().mockResolvedValue({ data: { title: 'Old screen' } }),
+      },
+    };
+
+    await FormNestedScreen.methods.loadScreen.call(context, 11);
+
+    expect(context.screenTitle).toBeNull();
   });
 });

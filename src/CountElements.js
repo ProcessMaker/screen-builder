@@ -21,7 +21,7 @@ class Counter {
 class ArrayOfFieldsCounter extends Counter {
   async countItems(allElements) {
     for (const item of this.element) {
-      await CountElements(item, { screen: this.screen }).countItems(allElements);
+      await CountElements(item, { screen: this.screen, nestedScreenReferences: this.nestedScreenReferences }).countItems(allElements);
     }
   }
 }
@@ -32,7 +32,7 @@ class ArrayOfFieldsCounter extends Counter {
 class ScreenCounter extends Counter {
   async countItems(allElements) {
     for (let i=0, l = this.element.config.length; i < l; i++) {
-      const screenallElements = CountElements(this.element.config[i].items, { screen: this.element });
+      const screenallElements = CountElements(this.element.config[i].items, { screen: this.element, nestedScreenReferences: this.nestedScreenReferences });
       await screenallElements.countItems(allElements);
     }
   }
@@ -46,7 +46,7 @@ class FormNestedScreenCounter extends Counter {
     allElements.push(this.element);
     const definition = await this.loadScreen(this.element.config.screen);
     if (definition && definition[0] && definition[0].items) {
-      await CountElements(definition[0].items, { screen: this.screen }).countItems(allElements);
+      await CountElements(definition[0].items, { screen: this.screen, nestedScreenReferences: this.nestedScreenReferences }).countItems(allElements);
     }
   }
 
@@ -58,7 +58,15 @@ class FormNestedScreenCounter extends Counter {
       if (globalObject.nestedScreens['id_' + id]) {
         return globalObject.nestedScreens['id_' + id];
       }
-      const response = await DataProvider.getScreen(id);
+      if (!id) {
+        return null;
+      }
+      const response = await (this.nestedScreenReferences
+        ? this.nestedScreenReferences.load(id)
+        : DataProvider.getScreen(id));
+      if (!response) {
+        return null;
+      }
       globalObject.nestedScreens['id_' + id] = response.data.config;
       return response.data.config;
     } catch (e) {
@@ -74,7 +82,7 @@ class FormNestedScreenCounter extends Counter {
 class FormLoopCounter extends Counter {
   async countItems(allElements) {
     allElements.push(this.element);
-    await CountElements(this.element.items, { screen: this.screen }).countItems(allElements);
+    await CountElements(this.element.items, { screen: this.screen, nestedScreenReferences: this.nestedScreenReferences }).countItems(allElements);
   }
 }
 
@@ -83,7 +91,7 @@ class FormLoopCounter extends Counter {
  */
 class FormMultiColumnCounter extends Counter {
   async countItems(allElements) {
-    await CountElements(this.element.items, { screen: this.screen }).countItems(allElements);
+    await CountElements(this.element.items, { screen: this.screen, nestedScreenReferences: this.nestedScreenReferences }).countItems(allElements);
   }
 }
 

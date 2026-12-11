@@ -115,6 +115,7 @@ export * as Currencies from "../currency.json";
 export * from "./utils";
 export * from "./editor";
 export * from "../mixins";
+export { NestedScreenReferences } from "../nested-screen-references";
 
 /**
  * Gets the screen parent or null if don't have

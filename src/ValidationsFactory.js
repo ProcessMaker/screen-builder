@@ -65,7 +65,7 @@ class Validations {
 class ArrayOfFieldsValidations extends Validations {
   async addValidations(validations) {
     for (const item of this.element) {
-      await ValidationsFactory(item, { screen: this.screen, data: this.data, parentVisibilityRule: this.parentVisibilityRule, insideLoop: this.insideLoop, isMobile: this.isMobile }).addValidations(validations);
+      await ValidationsFactory(item, { nestedScreenReferences: this.nestedScreenReferences, screen: this.screen, data: this.data, parentVisibilityRule: this.parentVisibilityRule, insideLoop: this.insideLoop, isMobile: this.isMobile }).addValidations(validations);
     }
   }
 }
@@ -78,7 +78,7 @@ class ScreenValidations extends Validations {
     // add validations for page 1
     if (this.element.config[this.firstPage]) {
       pagesValidated = [this.firstPage];
-      const screenValidations = ValidationsFactory(this.element.config[this.firstPage].items, { screen: this.element, data: this.data, isMobile: this.isMobile });
+      const screenValidations = ValidationsFactory(this.element.config[this.firstPage].items, { nestedScreenReferences: this.nestedScreenReferences, screen: this.element, data: this.data, isMobile: this.isMobile });
       await screenValidations.addValidations(validations);
       pagesValidated = [];
     }
@@ -99,7 +99,7 @@ class FormNestedScreenValidations extends Validations {
       const definition = nestedScreen.config;
       let parentVisibilityRule = this.parentVisibilityRule ? this.parentVisibilityRule : this.element.config.conditionalHide;
       if (definition && definition[0] && definition[0].items) {
-        await ValidationsFactory(definition[0].items, { screen: nestedScreen, data: this.data, parentVisibilityRule, isMobile: this.isMobile }).addValidations(validations);
+        await ValidationsFactory(definition[0].items, { nestedScreenReferences: this.nestedScreenReferences, screen: nestedScreen, data: this.data, parentVisibilityRule, isMobile: this.isMobile }).addValidations(validations);
       }
     }
   }
@@ -114,7 +114,12 @@ class FormNestedScreenValidations extends Validations {
     if (globalObject.nestedScreens['id_' + id]) {
       return {config: globalObject.nestedScreens['id_' + id]};
     }
-    const response = await DataProvider.getScreen(id);
+    const response = await (this.nestedScreenReferences
+      ? this.nestedScreenReferences.load(id)
+      : DataProvider.getScreen(id));
+    if (!response) {
+      return null;
+    }
     globalObject.nestedScreens['id_' + id] = response.data.config;
     return {config: response.data};
   }
@@ -149,7 +154,7 @@ class FormLoopValidations extends Validations {
     loopField['$each'] = {};
     this.checkForSiblings(validations);
     const firstRow = (get(this.data, this.element.config.name) || [{}])[0];
-    await ValidationsFactory(this.element.items, { screen: this.screen, data: {_parent: this.data, ...firstRow }, parentVisibilityRule: this.element.config.conditionalHide, insideLoop: true, isMobile: this.isMobile }).addValidations(loopField['$each']);
+    await ValidationsFactory(this.element.items, { nestedScreenReferences: this.nestedScreenReferences, screen: this.screen, data: {_parent: this.data, ...firstRow }, parentVisibilityRule: this.element.config.conditionalHide, insideLoop: true, isMobile: this.isMobile }).addValidations(loopField['$each']);
   }
   checkForSiblings(validations) {
     const siblings = [];
@@ -210,7 +215,7 @@ class FormMultiColumnValidations extends Validations {
     if (!this.isVisible()) {
       return;
     }
-    await ValidationsFactory(this.element.items, { screen: this.screen, data: this.data, parentVisibilityRule: this.element.config.conditionalHide, isMobile: this.isMobile }).addValidations(validations);
+    await ValidationsFactory(this.element.items, { nestedScreenReferences: this.nestedScreenReferences, screen: this.screen, data: this.data, parentVisibilityRule: this.element.config.conditionalHide, isMobile: this.isMobile }).addValidations(validations);
   }
 }
 
@@ -232,7 +237,7 @@ class PageNavigateValidations extends Validations {
     if (pagesValidated.length > 0 && !pagesValidated.includes(screenPageId)) {
       if (this.screen.config[screenNumber] && this.screen.config[screenNumber].items) {
         pagesValidated.push(screenPageId);
-        await ValidationsFactory(this.screen.config[this.element.config.eventData].items, { screen: this.screen, data: this.data, isMobile: this.isMobile }).addValidations(validations);
+        await ValidationsFactory(this.screen.config[this.element.config.eventData].items, { nestedScreenReferences: this.nestedScreenReferences, screen: this.screen, data: this.data, isMobile: this.isMobile }).addValidations(validations);
       }
     }
   }
@@ -316,7 +321,7 @@ class FormElementValidations extends Validations {
       fieldValidation[validationConfig] = this.buildClosure(validationFn, closureOptions);
     }
     if (this.element.items) {
-      ValidationsFactory(this.element.items, { screen: this.screen, data: this.data, isMobile: this.isMobile }).addValidations(validations);
+      ValidationsFactory(this.element.items, { nestedScreenReferences: this.nestedScreenReferences, screen: this.screen, data: this.data, isMobile: this.isMobile }).addValidations(validations);
     }
   }
 
