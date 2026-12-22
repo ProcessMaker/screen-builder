@@ -109,7 +109,10 @@ export default {
       if (element.config.name) {
         properties["data-cy"] = `screen-field-${element.config.name}`;
       }
-      properties[":ancestor-screens"] = "$parent && $parent.ancestorScreens";
+      // Avoid "&&" — innerHTML escapes & to &amp; and breaks the expression.
+      // Also walk past Vue 3 wrappers (e.g. BContainer) to find ancestorScreens.
+      properties[":ancestor-screens"] =
+        "((p)=>{while(p){if(p.ancestorScreens)return p.ancestorScreens;p=p.$parent;}return null;})($parent)";
       properties.name =
         element.config.name !== undefined ? element.config.name : null;
       properties.disabled =

@@ -1,10 +1,9 @@
 import _ from "lodash";
+import { createApp, defineComponent } from "vue";
 import extensions from './extensions';
 import ScreenBase from './ScreenBase';
 import CountElements from '../CountElements';
 import ValidationsFactory from '../ValidationsFactory';
-
-let screenRenderer;
 
 export default {
   mixins: extensions,
@@ -68,30 +67,23 @@ export default {
       if (!this.testScreenDefinition) {
         return component;
       }
-      const Vue = this.$root.constructor;
-      const warnHandler = Vue.config.warnHandler;
-      const errorHandler = Vue.config.errorHandler;
       const errors = [];
       this.building.error = '';
       this.building.component = '';
       this.building.errors = [];
       this.building.show = false;
-      let ScreenRendered;
+      let probeApp;
       try {
-        Vue.config.warnHandler = err => {
+        const mountEl = document.createElement('div');
+        probeApp = createApp(component, { vdata: {} });
+        probeApp.config.warnHandler = (err) => {
           errors.push(err);
         };
-        Vue.config.errorHandler = err => {
+        probeApp.config.errorHandler = (err) => {
           errors.push(err);
         };
-        ScreenRendered = Vue.component('ScreenRendered', component);
-        const instance = new ScreenRendered({
-          propsData: {
-            vdata: {},
-          },
-        });
-        instance.$parent = this;
-        instance.$mount();
+        probeApp.mount(mountEl);
+        probeApp.unmount();
         if (errors.length > 0) {
           throw this.$t('Building error');
         }
@@ -108,8 +100,13 @@ export default {
           template: '<div></div>',
         };
       } finally {
-        Vue.config.warnHandler = warnHandler;
-        Vue.config.errorHandler = errorHandler;
+        if (probeApp) {
+          try {
+            probeApp.unmount();
+          } catch (e) {
+            /* ignore */
+          }
+        }
       }
     },
     parse(screen, definition) {
@@ -271,9 +268,15 @@ export default {
       }
     },
     registerNestedVariable(name, prefix, definition) {
-      const items = screenRenderer.getVariablesTree(definition);
+      // Vue 3: ScreenRenderer is not constructible with `new` (Vue 2 pattern).
+      // Build the nested tree without wiping the parent screen's variables
+      // (parse/loadPages calls variables.splice(0)).
+      const savedTree = this.variablesTree;
+      const savedVariables = this.variables.slice();
+      const items = this.getVariablesTree(definition);
+      this.variablesTree = savedTree;
+      this.variables.splice(0, this.variables.length, ...savedVariables);
       this.variablesTree.push({ name, prefix, config: {}, items });
-      screenRenderer.getVariablesTree({config:[]});
     },
     getVariablesTree(definition) {
       let component;
@@ -367,11 +370,11 @@ export default {
         });
         // Add validation rules
         this.addValidationRulesLoader(component, definition);
-        // Build mounted
-        component.created = new Function(component.created.join('\n'));
-        // Build mounted
-        component.mounted = new Function(component.mounted.join('\n'));
-        return component;
+        const createdSource = component.created.join('\n').trim();
+        component.created = createdSource ? new Function(createdSource) : () => {};
+        const mountedSource = component.mounted.join('\n').trim();
+        component.mounted = mountedSource ? new Function(mountedSource) : () => {};
+        return defineComponent(component);
       } catch (error) {
         // eslint-disable-next-line no-console
         console.error(error);
@@ -480,14 +483,8 @@ export default {
     },
   },
   mounted() {
-    if (!screenRenderer) {
-      screenRenderer = new this.constructor({
-        propsData: {
-          value: {},
-          definition: {config: []},
-        },
-      });
-      screenRenderer.$mount();
-    }
+    // Vue 2 used `new this.constructor()` as a disposable ScreenRenderer for
+    // getVariablesTree. Vue 3 components are not constructible that way; nested
+    // variable registration now uses getVariablesTree on this instance instead.
   },
 };

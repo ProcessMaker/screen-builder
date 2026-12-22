@@ -7,7 +7,7 @@ import ViewFormRendererWrapper from './fixtures/VueFormRendererWrapper';
 const localVue = createLocalVue();
 localVue.use(BootstrapVue);
 
-jest.mock('vue-monaco');
+jest.mock('@/components/common/MonacoEditor.vue');
 jest.mock('monaco-editor/esm/vs/editor/editor.main', () => {});
 jest.mock('scrollparent');
 

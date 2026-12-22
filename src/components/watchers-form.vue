@@ -365,7 +365,7 @@ import {
   FormMultiSelect,
   FormCheckbox
 } from "@processmaker/vue-form-elements";
-import MonacoEditor from "vue-monaco";
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import _ from "lodash";
 import DataMapping from "./inspector/data-mapping";
 import OutboundConfig from "./inspector/outbound-config";

@@ -33,9 +33,11 @@
       <small v-if="showMessage" class="text-danger text-left small">{{ errorMessage }}</small>
     </div>
 
-    <div slot="modal-footer" class="w-100 text-right">
-      <button type="button" class="btn btn-outline-secondary" @click="hide(-1)" v-if="display === 'error'">{{ $t('Close') }}</button>
-    </div>
+    <template #modal-footer>
+      <div class="w-100 text-right">
+        <button type="button" class="btn btn-outline-secondary" @click="hide(-1)" v-if="display === 'error'">{{ $t('Close') }}</button>
+      </div>
+    </template>
 
   </b-modal>
 </template>

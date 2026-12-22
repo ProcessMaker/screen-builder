@@ -192,7 +192,7 @@ export default {
         typeof this.getScreenDataReference === "function";
       const dataReference = hasDataReferenceHelper
         ? this.getScreenDataReference(null, (screen, name, value) => {
-            screen.$set(screen.vdata, name, value);
+            screen.vdata[name] = value;
           })
         : data;
       const parentReference =
@@ -243,7 +243,7 @@ export default {
         if (key === "_root") {
           Object.assign(data, result[key]);
         } else {
-          this.$set(targetScope, key, result[key]);
+          targetScope[key] = result[key];
         }
       });
     }

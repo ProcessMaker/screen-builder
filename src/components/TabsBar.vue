@@ -183,20 +183,19 @@ export default {
   },
   mounted() {
     this.$nextTick(() => {
-      // check resize of tabs list
       window.addEventListener("resize", this.checkTabsOverflow);
-      // listen to scroll event
-      const tablist = this.$refs.tabs.$el.querySelector(".nav-tabs");
-      tablist.addEventListener("scroll", this.checkScrollPosition);
+      const tablist = this.$refs.tabs?.$el?.querySelector(".nav-tabs");
+      if (tablist) {
+        tablist.addEventListener("scroll", this.checkScrollPosition);
+      }
 
       Promise.resolve().then(() => {
         this.checkTabsOverflow();
         this.checkScrollPosition();
       });
     });
-
   },
-  beforeDestroy() {
+  beforeUnmount() {
     window.removeEventListener("resize", this.checkTabsOverflow);
   },
   updated() {
@@ -224,18 +223,25 @@ export default {
       return index + 1;
     },
     checkScrollPosition() {
-      const tablist = this.$refs.tabs.$el.querySelector(".nav-tabs");
+      const tablist = this.$refs.tabs?.$el?.querySelector(".nav-tabs");
+      if (!tablist) {
+        return;
+      }
       this.showLeftScroll = tablist.scrollLeft > 0;
       this.showRightScroll =
         tablist.scrollWidth - tablist.clientWidth > tablist.scrollLeft;
     },
     scrollTabsLeft() {
-      const tablist = this.$refs.tabs.$el.querySelector(".nav-tabs");
-      tablist.scrollLeft -= SCROLL_STEP;
+      const tablist = this.$refs.tabs?.$el?.querySelector(".nav-tabs");
+      if (tablist) {
+        tablist.scrollLeft -= SCROLL_STEP;
+      }
     },
     scrollTabsRight() {
-      const tablist = this.$refs.tabs.$el.querySelector(".nav-tabs");
-      tablist.scrollLeft += SCROLL_STEP;
+      const tablist = this.$refs.tabs?.$el?.querySelector(".nav-tabs");
+      if (tablist) {
+        tablist.scrollLeft += SCROLL_STEP;
+      }
     },
     tabsUpdated() {
       this.updates++;
@@ -281,7 +287,11 @@ export default {
       }
     },
     checkTabsOverflow() {
-      const tablist = this.$refs.tabs.$el.querySelector(".nav-tabs");
+      const tablist = this.$refs.tabs?.$el?.querySelector(".nav-tabs");
+      if (!tablist) {
+        this.tabsListOverflow = false;
+        return;
+      }
       this.tabsListOverflow = tablist.scrollWidth > tablist.clientWidth;
     }
   }

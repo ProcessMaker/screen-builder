@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid';
 import _ from "lodash";
+import { msgBoxConfirm } from "@/components/bootstrap/modalRegistry";
 
 const clipboardComponentName = "Clipboard";
 
@@ -19,7 +20,7 @@ export default {
     addToClipboard(item) {
       const duplicate = _.cloneDeep(item); // Create a deep copy of the item
       this.$store.dispatch("clipboardModule/addToClipboard", duplicate); // Dispatch action to add item to the Vuex store
-      this.$root.$emit('update-clipboard');
+      window.ProcessMaker.EventBus.$emit('update-clipboard');
     },
 
     /**
@@ -30,7 +31,7 @@ export default {
      */
     removeFromClipboard(item) {
       this.$store.dispatch("clipboardModule/removeFromClipboard", item); // Dispatch action to remove item from the Vuex store
-      this.$root.$emit('update-clipboard');
+      window.ProcessMaker.EventBus.$emit('update-clipboard');
     },
 
     /**
@@ -154,7 +155,8 @@ export default {
      * Clear the clipboard
      */
     async clearClipboard() {
-      const confirm = await this.$bvModal.msgBoxConfirm(
+      const confirmFn = this.$bvModal?.msgBoxConfirm || msgBoxConfirm;
+      const confirm = await confirmFn(
         this.$t("Deleting the clipboard will permanently remove all information, and you will need to copy all components again."),
         {
           title: this.$t("Are you sure you want to clear clipboard?"),
@@ -171,7 +173,7 @@ export default {
       );
       if (confirm) {
         this.$store.dispatch("clipboardModule/clearClipboard");
-        this.$root.$emit('update-clipboard');
+        window.ProcessMaker.EventBus.$emit('update-clipboard');
         // Update the clipboard page with the new clipboard items
         this.clipboardPage.items = this.$store.getters["clipboardModule/clipboardItems"];
       }

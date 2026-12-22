@@ -121,7 +121,7 @@ export default {
           }
         }
       }).then(({response}) => {
-        this.$set(this.transientData, watcher.output_variable, response.output);
+        this.transientData[watcher.output_variable] = response.output;
         this.$refs.watchersSynchronous.hide(watcher.name);
       }).catch(error => {
         if (watcher.synchronous) {
@@ -174,7 +174,7 @@ export default {
     }
     this.processWatchersQueue = debounce(this.processWatchersQueue, 1000);
   },
-  destroyed() {
+  unmounted() {
     this.cleanEchoListeners();
   },
 };

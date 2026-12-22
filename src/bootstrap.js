@@ -2,46 +2,35 @@
 /* eslint-disable import/extensions */
 /* eslint-disable import/no-unresolved */
 /* eslint-disable import/no-extraneous-dependencies */
-import Vue from "vue";
+import { createStore } from "vuex";
+import createEventBus from "@/createEventBus";
 import i18next from "i18next";
-import VueI18Next from "@panter/vue-i18next";
-import Vuex from "vuex";
 import axios from "axios";
 import { cacheAdapterEnhancer } from "axios-extensions";
-import { BootstrapVue, IconsPlugin } from "bootstrap-vue";
-import { Multiselect } from "@processmaker/vue-multiselect";
 import { LRUCache } from "lru-cache";
 import VueFormElements from "@processmaker/vue-form-elements";
-import { configure } from "@storybook/test"; // Required for testing
+import { configure } from "@storybook/test";
 import undoRedoModule from "@/store/modules/undoRedoModule";
 import globalErrorsModule from "@/store/modules/globalErrorsModule";
 import ScreenBuilder from "@/components";
 import "bootstrap/dist/css/bootstrap.css";
-import "bootstrap-vue/dist/bootstrap-vue.css";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import "@processmaker/vue-form-elements/dist/vue-form-elements.css";
-import "@processmaker/vue-multiselect/dist/vue-multiselect.min.css";
 import "@/assets/css/custom.css";
+
 // For QA: Set default testIdAttribute to "data-test"
 configure({ testIdAttribute: "data-test" });
 
-Vue.use(BootstrapVue);
-Vue.use(IconsPlugin);
-Vue.config.productionTip = false;
-Vue.use(VueI18Next);
 i18next.init({ lng: "en" });
-Vue.mixin({ i18n: new VueI18Next(i18next) });
-Vue.use(Vuex);
-Vue.use(ScreenBuilder);
-Vue.use(VueFormElements);
-Vue.component("Multiselect", Multiselect);
 
-export const store = new Vuex.Store({
+export const store = createStore({
   modules: {
     globalErrorsModule,
     undoRedoModule
   }
 });
+
+const eventBus = createEventBus();
 
 // get cache config from header
 const cacheEnabled = document.head.querySelector(
@@ -63,9 +52,9 @@ window.ProcessMaker = {
     lang: "en"
   },
   app: {
-    url: `${protocol}//${hostname}:${port}` // Create a URL with the current port
+    url: `${protocol}//${hostname}:${port}`
   },
-  EventBus: new Vue(),
+  EventBus: eventBus,
   confirmModal(title, message, variant, callback) {
     // eslint-disable-next-line no-alert
     if (window.confirm(`${title}: ${message}`)) {
@@ -73,7 +62,7 @@ window.ProcessMaker = {
     }
   },
   // eslint-disable-next-line no-unused-expressions, no-unused-vars
-  alert(message, variant) {},
+  alert() {},
   screen: {
     cacheEnabled: cacheEnabled ? cacheEnabled.content === "true" : false,
     cacheTimeout: cacheTimeout ? Number(cacheTimeout.content) : 0,
@@ -114,4 +103,11 @@ window.axios = axios.create({
 
 window.ProcessMaker.apiClient = window.axios;
 
-export default { ScreenBuilder };
+export function setupScreenBuilderApp(app) {
+  app.config.globalProperties.$t = (key) => i18next.t(key) || key;
+  app.use(store);
+  app.use(ScreenBuilder);
+  app.use(VueFormElements);
+}
+
+export default { ScreenBuilder, setupScreenBuilderApp };

@@ -554,7 +554,7 @@ export default {
     }
 
     this.setStyleMode(this.designerMode?.designerOptions);
-    this.$root.$emit("record-list-option", this.source?.sourceOptions);
+    window.ProcessMaker.EventBus.$emit("record-list-option", this.source?.sourceOptions);
   },
   methods: {
     isFormReadOnlyContext() {
@@ -671,10 +671,10 @@ export default {
       if (String(this.name).includes(".")) {
         _.set(this.validationData, this.name, data);
         const rootKey = String(this.name).split(".")[0];
-        this.$set(this.validationData, rootKey, this.validationData[rootKey]);
+        this.validationData[rootKey] = this.validationData[rootKey];
         return;
       }
-      this.$set(this.validationData, this.name, data);
+      this.validationData[this.name] = data;
     },
     getCollectionPmql() {
       // PMQL can live on source.pmql and/or source.collectionFields.pmql depending
@@ -987,7 +987,7 @@ export default {
       } else if (this.addItem) {
         rowId = this.addItem.row_id;
       }
-      this.$root.$emit("set-upload-data-name", this, index, rowId);
+      window.ProcessMaker.EventBus.$emit("set-upload-data-name", this, index, rowId);
     },
     getTableFieldsFromDataSource() {
       const { jsonData, key, value, dataName } = this.fields;
@@ -1100,7 +1100,7 @@ export default {
       }
       const uniqueId =
         Math.random().toString(36).substring(2) + Date.now().toString(36);
-      this.$set(this.addItem, "row_id", uniqueId);
+      this.addItem.row_id = uniqueId;
       this.setUploadDataNamePrefix();
       if (!this.form) {
         this.$refs.infoModal.show();
@@ -1200,7 +1200,7 @@ export default {
       });
       // Emit the newly updated data model
       this.$emit("input", data);
-      this.$root.$emit("removed-record", this, recordData);
+      window.ProcessMaker.EventBus.$emit("removed-record", this, recordData);
     },
   }
 };

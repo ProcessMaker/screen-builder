@@ -5,7 +5,7 @@
       class="process-list p-4"
     >
       <div class="row">
-        <template v-for="(process, index) in processes">
+        <template v-for="(process, index) in processes" :key="index">
           <div
             v-for="(event, indexE) in emptyStartEvents(process)"
             :key="`process-${index}-${indexE}`"
@@ -41,7 +41,7 @@ export default {
   },
   mounted() {
     this.fetch();
-    this.$root.$on("dropdownSelectionStart", this.fetchData);
+    window.ProcessMaker.EventBus.$on("dropdownSelectionStart", this.fetchData);
   },
   methods: {
     emptyStartEvents(process) {

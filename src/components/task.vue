@@ -1205,7 +1205,7 @@ export default {
     this.loadTask(true);
     this.setSelfService();
   },
-  destroyed() {
+  unmounted() {
     this.unsubscribeSocketListeners();
   },
 };

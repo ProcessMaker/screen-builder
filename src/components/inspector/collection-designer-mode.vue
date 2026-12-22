@@ -19,6 +19,7 @@
     "designerOptions"
   ];
   export default {
+  inheritAttrs: false,
     props: ["value", "screenType"],
     data() {
       return {
@@ -66,7 +67,7 @@
     },
     methods: {
       callBuilder(option) {
-        this.$root.$emit("style-mode", option);
+        window.ProcessMaker.EventBus.$emit("style-mode", option);
       }
     }
   };

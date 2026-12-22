@@ -188,8 +188,8 @@ export default {
     this.setupColumns();
     this.pmql = `(user_id = ${ProcessMaker.user.id}) AND (status = "In Progress")`;
     this.fetch();
-    this.$root.$on("dropdownSelectionTask", this.fetchData);
-    this.$root.$on("searchTask", this.fetchSearch);
+    window.ProcessMaker.EventBus.$on("dropdownSelectionTask", this.fetchData);
+    window.ProcessMaker.EventBus.$on("searchTask", this.fetchSearch);
   },
   methods: {
     getSortParam() {

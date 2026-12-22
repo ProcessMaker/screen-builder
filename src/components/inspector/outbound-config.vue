@@ -47,10 +47,10 @@
               @search-change="loadOptions(i)"
               @open="loadOptions(i)"
             >
-              <template slot="noResult">
+              <template #noResult>
                 <slot name="noResult">{{ $t("Not found") }}</slot>
               </template>
-              <template slot="noOptions">
+              <template #noOptions>
                 <slot name="noOptions">{{ $t("Not available") }}</slot>
               </template>
             </multiselect>
@@ -95,6 +95,7 @@ import { findIndex, get, isNil } from "lodash";
 import MustacheHelper from "./mustache-helper.vue";
 
 export default {
+  inheritAttrs: false,
   components: {
     MustacheHelper
   },

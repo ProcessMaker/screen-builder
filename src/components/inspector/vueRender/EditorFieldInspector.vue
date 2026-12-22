@@ -71,13 +71,14 @@
 </template>
 
 <script>
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 
 const _ = window._ || {
   isEqual: (a, b) => JSON.stringify(a) === JSON.stringify(b),
 };
 
 export default {
+  inheritAttrs: false,
   components: {
     MonacoEditor,
   },

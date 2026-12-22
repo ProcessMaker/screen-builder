@@ -13,7 +13,7 @@ export default {
   props: ['id', 'image', 'width', 'height', 'name', 'renderImage', 'variableName', 'validationData', 'imageName'],
   data() {
     return {
-      mode: this.$root.$children[0].mode,
+      mode: (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor',
     };
   },
   computed: {

@@ -3,18 +3,16 @@
     <label class="typo__label">{{ label }}</label>
 
     <multiselect
-      v-bind="$attrs"
-      v-on="$listeners"
+      v-model="currentValue"
       :placeholder="$t('Select...')"
       :show-labels="false"
       :options="options.map(option => option.value)"
       :custom-label="getLabelFromValue"
-      data-cy="inspector-eventData"
     >
-      <template slot="noResult">
+      <template #noResult>
         {{ $t('No elements found. Consider changing the search query.') }}
       </template>
-      <template slot="noOptions">
+      <template #noOptions>
         {{ $t('No Data Available') }}
       </template>
     </multiselect>
@@ -26,18 +24,32 @@
 
 export default {
   inheritAttrs: false,
-  props: ['label', 'helper', 'formConfig', 'currentPage'],
+  props: ['label', 'helper', 'formConfig', 'currentPage', 'value', 'modelValue'],
+  emits: ['input', 'update:modelValue'],
+  computed: {
+    currentValue: {
+      get() {
+        return this.modelValue !== undefined ? this.modelValue : this.value;
+      },
+      set(val) {
+        this.$emit('input', val);
+        this.$emit('update:modelValue', val);
+      },
+    },
+    options() {
+      const pages = this.formConfig || [];
+      return Object.keys(pages)
+        .filter((page) => String(page) !== String(this.currentPage))
+        .map((page) => ({
+          value: page,
+          content: pages[page]?.name ?? `Page ${page}`,
+        }));
+    },
+  },
   methods: {
     getLabelFromValue(value) {
       const selectedOption = this.options.find(option => option.value == value);
       return selectedOption ? selectedOption.content : null;
-    },
-  },
-  computed: {
-    options() {
-      return Object.keys(this.formConfig)
-        .filter(page => page != this.currentPage)
-        .map(page => ({ value: page, content: this.formConfig[page].name }));
     },
   },
 };

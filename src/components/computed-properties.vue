@@ -54,18 +54,6 @@
           <div class="sortable-item-vr"></div>
         </template>
       </Sortable>
-
-      <template slot="modal-footer">
-        <div class="d-flex align-items-end">
-          <button
-            class="btn btn-secondary ml-3 text-uppercase"
-            data-cy="calcs-button-close"
-            @click="$refs.modal.hide()"
-          >
-            {{ $t("Done") }}
-          </button>
-        </div>
-      </template>
     </template>
 
     <template v-else>
@@ -154,31 +142,41 @@
           <div>{{ errors.formula }}</div>
         </div>
       </div>
-      <template slot="modal-footer">
-        <div class="d-flex align-items-end">
-          <button
-            class="btn btn-outline-secondary text-uppercase"
-            data-cy="calcs-button-cancel"
-            @click="displayTableList"
-          >
-            {{ $t("Cancel") }}
-          </button>
-          <button
-            class="btn btn-secondary ml-3 text-uppercase"
-            data-cy="calcs-button-save"
-            @click="validateData"
-          >
-            {{ $t("Save") }}
-          </button>
-        </div>
-      </template>
+    </template>
+
+    <template #modal-footer>
+      <div v-if="displayList" class="d-flex align-items-end">
+        <button
+          class="btn btn-secondary ml-3 text-uppercase"
+          data-cy="calcs-button-close"
+          @click="closeModal"
+        >
+          {{ $t("Done") }}
+        </button>
+      </div>
+      <div v-else class="d-flex align-items-end">
+        <button
+          class="btn btn-outline-secondary text-uppercase"
+          data-cy="calcs-button-cancel"
+          @click="displayTableList"
+        >
+          {{ $t("Cancel") }}
+        </button>
+        <button
+          class="btn btn-secondary ml-3 text-uppercase"
+          data-cy="calcs-button-save"
+          @click="validateData"
+        >
+          {{ $t("Save") }}
+        </button>
+      </div>
     </template>
   </b-modal>
 </template>
 
 <script>
 import { FormInput, FormTextArea } from "@processmaker/vue-form-elements";
-import MonacoEditor from "vue-monaco";
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import Validator from "@chantouchsek/validatorjs";
 import FocusErrors from "../mixins/focusErrors";
 import Sortable from './sortable/Sortable.vue';
@@ -192,8 +190,9 @@ export default {
     MonacoEditor,
     Sortable,
   },
+  inheritAttrs: false,
   mixins: [FocusErrors],
-  props: ["value"],
+  props: ["value", "modelValue"],
   data() {
     return {
       required: true,
@@ -314,6 +313,11 @@ export default {
     },
     show() {
       this.$refs.modal.show();
+    },
+    closeModal() {
+      if (this.$refs.modal) {
+        this.$refs.modal.hide();
+      }
     },
     emptyForm() {
       this.add.id = 0;

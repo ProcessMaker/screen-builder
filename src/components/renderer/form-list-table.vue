@@ -190,7 +190,7 @@ export default {
       const combinedFilter = [];
       this.typeSelected = listType;
       if (listType === "tasks") {
-        this.$root.$emit("dropdownSelectionTask", valueSelected);
+        window.ProcessMaker.EventBus.$emit("dropdownSelectionTask", valueSelected);
         this.titleDropdown = valueSelected;
       } else {
         if (listType === "requests_filter") {
@@ -208,7 +208,7 @@ export default {
         }
         combinedFilter.push(this.optionRequest);
         combinedFilter.push(this.dropdownRequest);
-        this.$root.$emit("dropdownSelectionRequest", combinedFilter);
+        window.ProcessMaker.EventBus.$emit("dropdownSelectionRequest", combinedFilter);
       }
     },
     /**
@@ -226,13 +226,13 @@ export default {
     performSearch(listType) {
       this.pmql = `(fulltext LIKE "%${this.searchCriteria}%")`;
       if (listType === "tasks") {
-        this.$root.$emit("searchTask", this.pmql);
+        window.ProcessMaker.EventBus.$emit("searchTask", this.pmql);
       }
       if (listType === "requests") {
-        this.$root.$emit("searchRequest", this.pmql);
+        window.ProcessMaker.EventBus.$emit("searchRequest", this.pmql);
       }
       if (listType === undefined) {
-        this.$root.$emit("dropdownSelectionStart", `${this.searchCriteria}`);
+        window.ProcessMaker.EventBus.$emit("dropdownSelectionStart", `${this.searchCriteria}`);
       }
     },
     clearSearch(listType) {

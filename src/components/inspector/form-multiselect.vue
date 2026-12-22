@@ -2,19 +2,19 @@
   <div>
     <required-asterisk /><label class="typo__label">{{ label }}</label>
     <multiselect
-      v-bind="$attrs"
       :value="value"
       :placeholder="$t('Select...')"
       :show-labels="false"
       :options="options.map((option) => option.value)"
       :class="classList"
       :custom-label="getLabelFromValue"
-      v-on="$listeners"
+      @input="$emit('input', $event)"
+      @update:model-value="$emit('input', $event)"
     >
-      <template slot="noResult">
+      <template #noResult>
         {{ $t("No elements found. Consider changing the search query.") }}
       </template>
-      <template slot="noOptions">
+      <template #noOptions>
         {{ $t("No Data Available") }}
       </template>
     </multiselect>

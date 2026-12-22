@@ -12,7 +12,9 @@ export default {
       //@pageNavigate="pageNavigate"
       //v-bind="element.config"
       //:is="element.component"
-      properties[':form-config'] = '$parent && $parent.definition.config';
+      // Avoid "&&" (innerHTML escapes &) and walk past Vue 3 wrappers.
+      properties[':form-config'] =
+        "((p)=>{while(p){if(p.definition&&p.definition.config)return p.definition.config;p=p.$parent;}return null;})($parent)";
       //:mode="mode"
     },
     loadMultiColumnItems({ element, node, screen, definition, formIndex }) {

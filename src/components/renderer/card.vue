@@ -136,7 +136,7 @@ export default {
       } else {
         this.showdetail = false;
       }
-      this.$root.$emit(
+      window.ProcessMaker.EventBus.$emit(
         "bv::toggle::collapse",
         this.getComputedId(process, event)
       );

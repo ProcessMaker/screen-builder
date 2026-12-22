@@ -1,3 +1,5 @@
+import { h } from 'vue';
+
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
@@ -113,7 +115,7 @@ export default {
       }
     },
   },
-  render(createElement) {
+  render() {
     const handlerOptions = this.resolveHandlerOptions();
     const templateSource = this.resolveTemplateSource();
     const getTransientData = () => this.resolveTransientData();
@@ -121,7 +123,7 @@ export default {
 
     let component;
     try {
-      component = createElement({
+      component = h({
         components: {
           ...this.components,
           ...handlerOptions.components,
@@ -178,9 +180,9 @@ export default {
         },
       });
     } catch (compileError) {
-      component = createElement(
+      component = h(
         'div',
-        { class: 'invalid-feedback d-block', attrs: { role: 'alert' } },
+        { class: 'invalid-feedback d-block', role: 'alert' },
         compileError?.message || String(compileError),
       );
     }
@@ -189,25 +191,25 @@ export default {
 
     const displayError = this.error || handlerOptions.error;
     if (displayError) {
-      children.push(createElement(
+      children.push(h(
         'div',
         {
           class: 'invalid-feedback d-block',
-          attrs: { role: 'alert' },
+          role: 'alert',
         },
         displayError,
       ));
     }
 
     if (this.helper) {
-      children.push(createElement(
+      children.push(h(
         'small',
         { class: 'form-text text-muted' },
         this.helper,
       ));
     }
 
-    return createElement(
+    return h(
       'div',
       {
         class: {
@@ -237,7 +239,7 @@ export default {
       { immediate: true },
     );
   },
-  beforeDestroy() {
+  beforeUnmount() {
     if (typeof this.sbDataUnwatch === 'function') {
       this.sbDataUnwatch();
     }

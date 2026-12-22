@@ -10,6 +10,7 @@
 
 <script>
 export default {
+  inheritAttrs: false,
   name: "MustacheHelper"
 };
 </script>

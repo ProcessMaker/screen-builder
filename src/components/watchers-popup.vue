@@ -46,7 +46,7 @@
 
 <script>
 import { FormInput, FormTextArea } from '@processmaker/vue-form-elements';
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import WatchersList from './watchers-list';
 import WatchersForm from './watchers-form';
 import _ from 'lodash';
@@ -61,10 +61,15 @@ export default {
     WatchersList,
     WatchersForm,
   },
+  inheritAttrs: false,
   props: {
     value: {
       type: Array,
       required: true,
+    },
+    modelValue: {
+      type: Array,
+      default: undefined,
     },
   },
   data() {
@@ -157,7 +162,7 @@ export default {
     },
     edit(item) {
       this.displayForm();
-      this.$set(this, 'add', _.cloneDeep(item));
+      this.add = _.cloneDeep(item);
     },
     confirmRemoval(item) {
       globalObject.ProcessMaker.confirmModal(

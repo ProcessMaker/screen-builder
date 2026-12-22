@@ -15,6 +15,7 @@
 import { FormCheckbox } from "@processmaker/vue-form-elements";
 
 export default {
+  inheritAttrs: false,
   components: { FormCheckbox },
   props: ["value", "selectedControl"],
   data() {
@@ -25,7 +26,7 @@ export default {
   },
   computed: {
     mode() {
-      return this.$root.$children[0].mode;
+      return (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor';
     }
   },
   watch: {

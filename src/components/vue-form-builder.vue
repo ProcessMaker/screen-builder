@@ -6,7 +6,7 @@
     <b-col class="overflow-hidden h-100 p-0 controls-column">
       <b-card
         no-body
-        class="h-100 rounded-0 border-top-0 border-bottom-0 border-left-0"
+        class="h-100 rounded-0 border-top-0 border-bottom-0 border-left-0 d-flex flex-column controls-palette-card"
       >
       <b-input-group size="sm" style="height: 42px">
           <b-input-group-prepend>
@@ -27,10 +27,14 @@
           </b-form-input>
         </b-input-group>
 
-        <b-card-body no-body class="p-0 overflow-auto">
+        <b-card-body
+          no-body
+          class="p-0 flex-grow-1 controls-palette-scroll"
+        >
           <!-- Accordion Bootstrap -->
           <template
             v-for="({ name, elements }, index) in filteredControlsGrouped"
+            :key="name || index"
           >
             <b-button
               class="w-100 rounded-0 text-left"
@@ -50,19 +54,26 @@
                 class="float-right"
               />
             </b-button>
-            <b-collapse v-model="collapse[index]" class="mt-2">
+            <b-collapse
+              :visible="Boolean(collapse[index])"
+              :model-value="Boolean(collapse[index])"
+              class="mt-2"
+              @update:visible="collapse[index] = $event"
+              @update:model-value="collapse[index] = $event"
+            >
               <b-list-group>
                 <draggable
                   v-if="renderControls"
                   id="controls"
-                  v-model="filteredControlsGrouped[index].elements"
+                  :list="elements"
                   data-cy="controls"
-                  v-bind="{
-                    sort: false,
-                    group: { name: 'controls', pull: 'clone', put: false }
-                  }"
+                  :sort="false"
+                  draggable=".palette-control"
+                  :group="{ name: 'controls', pull: 'clone', put: false }"
                   :clone="cloneControl"
                   class="controls list-group w-auto list-group-flush"
+                  @start="onPaletteDragStart"
+                  @end="onPaletteDragEnd"
                 >
                   <b-list-group-item
                     v-for="(element, elementIndex) in elements"
@@ -72,10 +83,12 @@
                       customClass: 'custom-popover',
                       boundaryPadding: 16
                     }"
+                    role="button"
+                    tabindex="0"
                     :data-control="controls.indexOf(element)"
                     :boundary="'viewport'"
                     :data-cy="`controls-${element.component}`"
-                    class="gray-text"
+                    class="gray-text palette-control"
                     :disabled="!canDragControl(element)"
                     @mousedown="disableEnableDragControl(element, $event)"
                   >
@@ -122,17 +135,17 @@
             @clipboard="openClipboard"
           />
         </template>
-        <template #default="{ currentPage: tabPage }">
+        <template #default>
           <b-button
-            v-if="isClipboardPage(tabPage)"
+            v-if="isClipboardPage(currentPage)"
             variant="link"
-            @click="clearClipboard"
             class="no-text-transform"
+            @click="clearClipboard"
           >
             {{ $t('Clear All') }}
           </b-button>
           <div
-            v-if="isCurrentPageEmpty(tabPage)"
+            v-if="isCurrentPageEmpty(currentPage)"
             data-cy="screen-drop-zone"
             class="d-flex justify-content-center align-items-center drag-placeholder text-center position-absolute rounded mt-4 flex-column"
           >
@@ -165,23 +178,29 @@
             data-cy="editor-content"
             class="h-100"
             ghost-class="form-control-ghost"
-            :value="extendedPages[tabPage].items"
-            v-bind="{
-              group: { name: 'controls' },
-              swapThreshold: 0.5
-            }"
+            :list="extendedPages[currentPage].items"
+            :group="{ name: 'controls' }"
+            :swap-threshold="0.5"
+            :distance="6"
+            draggable=".control-item"
+            filter=".btn, button, a, input, select, textarea, label, .custom-badge"
+            :prevent-on-filter="true"
             @input="updateConfig"
+            @change="onEditorChange"
+            @add="onEditorAdd"
+            @start="onEditorDragStart"
+            @end="onEditorDragEnd"
           >
             <div
-              v-for="(element, index) in extendedPages[tabPage].items"
-              :key="index"
+              v-for="(element, index) in extendedPages[currentPage].items"
+              :key="element.uuid || index"
               class="control-item mt-4 mb-4"
               :class="{
                 selected: selected === element,
                 hasError: hasError(element)
               }"
               :selector="element.config.customCssSelector"
-              @click="inspect(element)"
+              @click.stop="onEditorControlClick(element)"
             >
               <div
                 v-if="element.container"
@@ -203,7 +222,7 @@
                   />
                   {{ element.config.name || element.label || $t("Field Name") }}
                   <b-badge
-                    v-if="!isClipboardPage(tabPage) && isInClipboard(extendedPages[tabPage].items[index])  && screenType === 'form'"
+                    v-if="!isClipboardPage(currentPage) && isInClipboard(extendedPages[currentPage].items[index])  && screenType === 'form'"
                     data-cy="copied-badge"
                     class="m-2 custom-badge"
                     pill
@@ -213,14 +232,14 @@
                   </b-badge>
                   <div class="ml-auto">
                     <clipboard-button
-                      v-if="!isClipboardPage(tabPage) && screenType === 'form'"
+                      v-if="!isClipboardPage(currentPage) && screenType === 'form'"
                       :index="index"
                       :config="element.config"
-                      :isInClipboard="isInClipboard(extendedPages[tabPage].items[index])"
+                      :isInClipboard="isInClipboard(extendedPages[currentPage].items[index])"
                       :addTitle="$t('Add to clipboard')"
                       :removeTitle="$t('Remove from clipboard')"
-                      @addToClipboard="addToClipboard(extendedPages[tabPage].items[index])"
-                      @removeFromClipboard="removeFromClipboard(extendedPages[tabPage].items[index])"
+                      @addToClipboard="addToClipboard(extendedPages[currentPage].items[index])"
+                      @removeFromClipboard="removeFromClipboard(extendedPages[currentPage].items[index])"
                     />
                     <button
                       v-if="isAiSection(element) && aiPreview(element)"
@@ -278,7 +297,7 @@
                   />
                   {{ element.config.name || $t("Variable Name") }}
                   <b-badge
-                    v-if="!isClipboardPage(tabPage) && isInClipboard(extendedPages[tabPage].items[index]) && screenType === 'form'"
+                    v-if="!isClipboardPage(currentPage) && isInClipboard(extendedPages[currentPage].items[index]) && screenType === 'form'"
                     data-cy="copied-badge"
                     class="m-2 custom-badge"
                     pill
@@ -288,14 +307,14 @@
                   </b-badge>
                   <div class="ml-auto">
                     <clipboard-button
-                      v-if="!isClipboardPage(tabPage) && screenType === 'form'"
+                      v-if="!isClipboardPage(currentPage) && screenType === 'form'"
                       :index="index"
                       :config="element.config"
-                      :isInClipboard="isInClipboard(extendedPages[tabPage].items[index])"
+                      :isInClipboard="isInClipboard(extendedPages[currentPage].items[index])"
                       :addTitle="$t('Add to clipboard')"
                       :removeTitle="$t('Remove from clipboard')"
-                      @addToClipboard="addToClipboard(extendedPages[tabPage].items[index])"
-                      @removeFromClipboard="removeFromClipboard(extendedPages[tabPage].items[index])"
+                      @addToClipboard="addToClipboard(extendedPages[currentPage].items[index])"
+                      @removeFromClipboard="removeFromClipboard(extendedPages[currentPage].items[index])"
                     />
                     <button
                       class="btn btn-sm btn-primary mr-2"
@@ -324,10 +343,9 @@
                     { 'prevent-interaction': !element.config.interactive }
                   ]"
                   :screen-type="screenType"
-                  @input="
-                    element.config.interactive
-                      ? (element.config.content = $event)
-                      : null
+                  @input="onInteractiveContentInput(element, $event)"
+                  @update:model-value="
+                    onInteractiveContentInput(element, $event)
                   "
                   @focusout.native="updateState"
 
@@ -336,7 +354,7 @@
             </div>
           </draggable>
 
-          <div v-if="!isCurrentPageEmpty(tabPage)" data-cy="screen-drop-zone">
+          <div v-if="!isCurrentPageEmpty(currentPage)" data-cy="screen-drop-zone">
             &nbsp;
           </div>
         </template>
@@ -366,13 +384,15 @@
         </div>
         <div v-else>
           <b-card-body class="p-0 h-100 overflow-auto">
-          <template v-for="accordion in accordions">
+          <template
+            v-for="accordion in accordions"
+            :key="accordionName(accordion)"
+          >
             <b-button
               v-if="
                 getInspectorFields(accordion) &&
                 getInspectorFields(accordion).length > 0
               "
-              :key="`${accordionName(accordion)}-button`"
               variant="outline"
               class="text-left card-header d-flex align-items-center w-100 outline-0 text-capitalize shadow-none"
               :data-cy="`accordion-${accordionName(accordion).replace(
@@ -395,32 +415,44 @@
             </b-button>
             <b-collapse
               :id="accordionName(accordion)"
-              :key="`${accordionName(accordion)}-collapse`"
-              v-model="accordion.open"
+              :visible="Boolean(accordion.open)"
+              :model-value="Boolean(accordion.open)"
+              @update:visible="accordion.open = $event"
+              @update:model-value="accordion.open = $event"
             >
-              <component
-                v-if="shouldShow(item, accordion)"
-                :is="item.type"
+              <template
                 v-for="(item, index) in getInspectorFields(accordion)"
                 :key="index"
-                v-model="inspection.config[item.field]"
-                :data-cy="'inspector-' + (item.field || item.config.name)"
-                v-bind="item.config"
-                :field-name="item.field"
-                :field-accordion="`accordion-${accordionName(accordion).replace(
-                  ' ',
-                  ''
-                )}`"
-                :builder="builder"
-                :form-config="config"
-                :screen-type="screenType"
-                :current-page="currentPage"
-                :selected-control="selected"
-                class="border-bottom m-0 p-4"
-                @focusout.native="updateState"
-                @update-state="updateState"
-                @setName="inspection.config.name = $event"
-              />
+              >
+                <div
+                  v-if="shouldShow(item, accordion)"
+                  class="inspector-field border-bottom m-0 p-4"
+                  :data-cy="'inspector-' + (item.field || item.config.name)"
+                >
+                  <component
+                    :is="resolveInspectorType(item.type)"
+                    :model-value="inspection.config[item.field]"
+                    @update:model-value="
+                      onInspectorFieldUpdate(item.field, $event)
+                    "
+                    @input="onInspectorFieldUpdate(item.field, $event)"
+                    v-bind="item.config"
+                    :field-name="item.field"
+                    :field-accordion="`accordion-${accordionName(accordion).replace(
+                      ' ',
+                      ''
+                    )}`"
+                    :builder="builder"
+                    :form-config="config"
+                    :screen-type="screenType"
+                    :current-page="currentPage"
+                    :selected-control="selected"
+                    @focusout="updateState"
+                    @update-state="updateState"
+                    @setName="inspection.config.name = $event"
+                  />
+                </div>
+              </template>
             </b-collapse>
           </template>
         </b-card-body>
@@ -526,13 +558,13 @@
       @cancel="hideConfirmModal"
     >
       <p>{{ confirmMessage }}</p>
-      <div slot="modal-ok">{{ $t("Delete") }}</div>
+      <template #modal-ok><div>{{ $t("Delete") }}</div></template>
     </b-modal>
   </b-row>
 </template>
 
 <script>
-import draggable from "vuedraggable";
+import draggable from '@/components/common/Draggable.vue';
 import _ from "lodash";
 import {
   FormInput,
@@ -550,6 +582,7 @@ import * as renderer from "./renderer";
 import * as inspector from "./inspector";
 import "@processmaker/vue-form-elements/dist/vue-form-elements.css";
 import accordions from "./accordions";
+import { coerceHtmlContent } from "@/utils/coerceHtmlContent";
 import { keyNameProperty } from "../form-control-common-properties";
 import VariableNameGenerator from "@/components/VariableNameGenerator";
 import PagesDropdown from "@/components/editor/pagesDropdown";
@@ -718,6 +751,8 @@ export default {
       collator: null,
       editorContentKey: 0,
       cancelledJobs: [],
+      dragging: false,
+      _editorDidDrag: false,
       collapse: {},
       groupOrder: {},
       searchProperties: ['name'],
@@ -823,6 +858,9 @@ export default {
   watch: {
     config: {
       handler() {
+        if (this.dragging) {
+          return;
+        }
         this.checkForCaptchaInLoops();
         this.$emit("change", this.config);
       },
@@ -879,24 +917,50 @@ export default {
 
     this.checkForCaptchaInLoops();
 
-    this.$root.$on("nested-screen-updated", () => {
+    window.ProcessMaker.EventBus.$on("nested-screen-updated", () => {
       this.checkForCaptchaInLoops();
     });
-    this.$root.$on("ai-form-generated", (formItems, nonce) => {
+    window.ProcessMaker.EventBus.$on("ai-form-generated", (formItems, nonce) => {
       this.previewAiChanges(formItems, nonce);
     });
-    this.$root.$on("apply-ai-changes", (element) => {
+    window.ProcessMaker.EventBus.$on("apply-ai-changes", (element) => {
       this.applyAiChanges(element);
     });
-    this.$root.$on("ai-form-progress-updated", (progress, nonce) => {
+    window.ProcessMaker.EventBus.$on("ai-form-progress-updated", (progress, nonce) => {
       this.updateProgress(progress, nonce);
     });
-    this.$root.$on("style-mode", (mode) => {
+    window.ProcessMaker.EventBus.$on("style-mode", (mode) => {
       this.styleMode = mode;
     });
     this.setGroupOrder(defaultGroupOrder);
+    this.$emit("ready", this);
   },
   methods: {
+    resolveInspectorType(type) {
+      if (typeof type !== "string") {
+        return type;
+      }
+      const aliases = {
+        "default-value-editor": "defaultValueEditor"
+      };
+      return aliases[type] || type;
+    },
+    onInspectorFieldUpdate(field, value) {
+      if (!this.inspection?.config) {
+        return;
+      }
+      if (field === "content") {
+        this.inspection.config[field] = coerceHtmlContent(value);
+        return;
+      }
+      this.inspection.config[field] = value;
+    },
+    onInteractiveContentInput(element, payload) {
+      if (!element?.config?.interactive) {
+        return;
+      }
+      element.config.content = coerceHtmlContent(payload);
+    },
     isClipboardPage(page) {
       return page === this.config.length;
     },
@@ -983,15 +1047,73 @@ export default {
       this.editorContentKey++;
     },
     checkForCaptchaInLoops() {
+      if (!Array.isArray(this.config)) {
+        return;
+      }
       this.config.forEach((page) => {
-        this.checkForCaptcha(page.items);
+        this.checkForCaptcha(page?.items || []);
       });
+    },
+    onEditorChange(event) {
+      // Keep page items in sync and persist undo state after drops/reorders
+      if (event?.added) {
+        this.inspect(event.added.element);
+        this.updateState();
+      } else if (event?.moved || event?.removed) {
+        this.updateState();
+      }
+    },
+    onEditorAdd() {
+      this.dragging = false;
+      this.$nextTick(() => {
+        this.checkForCaptchaInLoops();
+        this.$emit("change", this.config);
+      });
+    },
+    onEditorControlClick(element) {
+      // Ignore the click that Sortable synthesizes after a drag
+      if (this.dragging || this._editorDidDrag) {
+        this._editorDidDrag = false;
+        return;
+      }
+      this.inspect(element);
+    },
+    onEditorDragStart() {
+      this.dragging = true;
+      this._editorDidDrag = true;
+      // Do not inspect here: selecting injects the card header into the
+      // sortable item and aborts / corrupts the in-progress drag.
+    },
+    onEditorDragEnd(evt) {
+      this.dragging = false;
+      const items = this.extendedPages[this.currentPage]?.items || [];
+      const index = evt?.newIndex;
+      if (index != null && items[index]) {
+        this.$nextTick(() => {
+          this.inspect(items[index]);
+          // Allow the trailing click (if any) to be ignored once
+          this._editorDidDrag = true;
+          setTimeout(() => {
+            this._editorDidDrag = false;
+          }, 0);
+        });
+      } else {
+        this.$nextTick(() => {
+          this._editorDidDrag = false;
+        });
+      }
+    },
+    onPaletteDragStart() {
+      this.dragging = true;
+    },
+    onPaletteDragEnd() {
+      this.dragging = false;
     },
     checkForCaptcha(items, insideLoop = false, nestedScreen = null) {
       items.forEach((item) => {
         if (!item.items && item.component === "Captcha" && insideLoop) {
           if (nestedScreen && nestedScreen.config.screen) {
-            this.$root.$emit("remove-nested", nestedScreen.config.screen);
+            window.ProcessMaker.EventBus.$emit("remove-nested", nestedScreen.config.screen);
             nestedScreen.config.screen = null;
             globalObject.ProcessMaker.alert(
               this.$t(
@@ -1291,7 +1413,19 @@ export default {
       this.showTemplatesPanel = false;
     },
     updateConfig(items) {
-      this.extendedPages[this.currentPage].items = items;
+      if (!Array.isArray(items)) {
+        return;
+      }
+      const page = this.extendedPages[this.currentPage];
+      if (!page) {
+        return;
+      }
+      // Prefer mutating the existing array so :list bindings stay valid
+      if (Array.isArray(page.items)) {
+        page.items.splice(0, page.items.length, ...items);
+      } else {
+        page.items = items;
+      }
       this.updateState();
     },
     hasError(element) {
@@ -1335,6 +1469,13 @@ export default {
       this.$refs.confirm.hide();
     },
     addControl(control) {
+      if (!control) {
+        return;
+      }
+      // Avoid duplicates when host re-registers
+      if (this.controls.includes(control)) {
+        return;
+      }
       this.controls.push(control);
     },
     deleteItem(index) {
@@ -1488,6 +1629,13 @@ export default {
     },
     inspect(element = {}) {
       this.closeTemplatesPanel();
+      if (
+        element?.config &&
+        Object.prototype.hasOwnProperty.call(element.config, "content") &&
+        typeof element.config.content !== "string"
+      ) {
+        element.config.content = coerceHtmlContent(element.config.content);
+      }
       this.inspection = element;
       this.selected = element;
       const defaultAccordion = this.accordions.find(
@@ -1571,7 +1719,7 @@ export default {
             item.component === "AiSection" &&
             nonce === item.config.aiConfig.nonce
           ) {
-            this.$set(item, "items", JSON.parse(JSON.stringify(formItems)));
+            item.items = JSON.parse(JSON.stringify(formItems));
           }
         });
       });
@@ -1611,7 +1759,7 @@ export default {
             if (this.cancelledJobs.some((element) => element === nonce)) {
               return;
             }
-            this.$set(item.config.aiConfig, "progress", progress);
+            item.config.aiConfig.progress = progress;
           }
         });
       });
@@ -1779,6 +1927,18 @@ $side-bar-font-size: 0.875rem;
 
 .controls-column {
   max-width: 185px;
+  min-height: 0;
+
+  .controls-palette-card {
+    min-height: 0;
+  }
+
+  .controls-palette-scroll {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 
 .inspector-column {
@@ -1786,6 +1946,34 @@ $side-bar-font-size: 0.875rem;
   font-size: $side-bar-font-size;
   border-left: 1px solid rgba(0, 0, 0, 0.125);
   height: 100%;
+
+  .inspector-field {
+    > .form-group {
+      margin-bottom: 0;
+    }
+
+    .form-check {
+      padding-left: 1.25rem;
+      min-height: 1.25rem;
+
+      .form-check-input {
+        position: absolute;
+        margin-top: 0.3rem;
+        margin-left: -1.25rem;
+        padding: 0;
+      }
+
+      .form-check-label {
+        display: inline-block;
+        margin-bottom: 0;
+      }
+    }
+
+    .custom-control {
+      min-height: 1.5rem;
+      padding-left: 1.75rem;
+    }
+  }
 }
 
 .screen-templates-column {

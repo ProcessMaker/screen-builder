@@ -157,7 +157,7 @@ export default {
     transientData: {
       handler() {
         this.transientDataCopy = _.cloneDeep(this.transientData);
-        this.$delete(this.transientDataCopy, this.name);
+        delete this.transientDataCopy[this.name];
 
         const data = _.get(this, `transientData.${this.name}`, null);
         if (data && Array.isArray(data)) {
@@ -180,11 +180,7 @@ export default {
         if (_.isEqual(this.$parent.transientData[this.name], this.matrix)) {
           return;
         }
-        this.$set(
-          this.$parent.transientData,
-          this.name,
-          _.cloneDeep(this.matrix)
-        );
+        this.$parent.transientData[this.name] = _.cloneDeep(this.matrix);
       },
       deep: true
     },
@@ -198,7 +194,7 @@ export default {
     }
   },
   mounted() {
-    this.$set(this.$parent.transientData, this.name, _.cloneDeep(this.matrix));
+    this.$parent.transientData[this.name] = _.cloneDeep(this.matrix);
   },
   methods: {
     getLoopContext(i) {
@@ -223,7 +219,7 @@ export default {
         return;
       }
       if (this.config.settings.type === "existing") {
-        this.$delete(this.matrix, this.matrix.length - 1);
+        delete this.matrix[this.matrix.length - 1];
       } else {
         this.additionalItems--;
       }
@@ -240,7 +236,7 @@ export default {
     setMatrixValue(i, v) {
       const item = _.omit(v, "_parent");
       this.registerParentVariableChanges(v);
-      this.$set(this.matrix, i, item);
+      this.matrix[i] = item;
       this.setChagnedParentVariables();
     },
     registerParentVariableChanges(obj) {
@@ -262,7 +258,7 @@ export default {
     },
     setChagnedParentVariables() {
       this.parentObjectChanges.forEach((change) => {
-        this.$set(this.$parent.transientData, change.key, change.value);
+        this.$parent.transientData[change.key] = change.value;
       });
       this.parentObjectChanges = [];
     },

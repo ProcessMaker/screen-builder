@@ -22,15 +22,16 @@
     <b-alert :show="cssErrors != ''" variant="danger">
       <pre>{{ cssErrors }}</pre>
     </b-alert>
-    <div slot="modal-cancel" data-cy="cancel-button">{{ $t('Cancel') }}</div>
-    <div slot="modal-ok" data-cy="save-button">{{ $t('Save') }}</div>
+    <template #modal-cancel><div data-cy="cancel-button">{{ $t('Cancel') }}</div></template>
+    <template #modal-ok><div data-cy="save-button">{{ $t('Save') }}</div></template>
   </b-modal>
 </template>
 
 <script>
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 export default {
-  props: ['value', 'cssErrors'],
+  inheritAttrs: false,
+  props: ['value', 'modelValue', 'cssErrors'],
   components: { MonacoEditor },
   data() {
     return {
@@ -43,15 +44,22 @@ export default {
       },
     };
   },
+  emits: ['input', 'update:modelValue'],
+  computed: {
+    boundCss() {
+      return this.modelValue !== undefined ? this.modelValue : this.value;
+    },
+  },
   watch: {
     innerValue(value) {
       this.$emit('input', value);
+      this.$emit('update:modelValue', value);
     },
   },
   methods: {
     show() {
-      this.innerValue = this.value;
-      this.saveValue = this.value;
+      this.innerValue = this.boundCss || '';
+      this.saveValue = this.boundCss || '';
       this.$refs.modal.show();
     },
     close() {
@@ -59,10 +67,13 @@ export default {
     },
     hide() {
       this.innerValue = this.saveValue;
-      this.$emit('input', this.innerValue);
+      this.$emit('input', this.saveValue);
+      this.$emit('update:modelValue', this.saveValue);
     },
     save() {
       this.saveValue = this.innerValue;
+      this.$emit('input', this.saveValue);
+      this.$emit('update:modelValue', this.saveValue);
       this.$refs.modal.hide();
     },
   },

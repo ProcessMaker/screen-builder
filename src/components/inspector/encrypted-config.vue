@@ -28,6 +28,7 @@
 import SelectUserGroup from '../../components/SelectUserGroup.vue';
 
 export default {
+  inheritAttrs: false,
   components: { SelectUserGroup },
   props: {
     label: String,

@@ -61,6 +61,7 @@
 import MustacheHelper from './mustache-helper';
 
 export default {
+  inheritAttrs: false,
   components: { MustacheHelper },
   mixins: [],
   props: {

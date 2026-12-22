@@ -78,7 +78,7 @@ export default {
       return ((this.mode === 'preview' && !window.exampleScreens) || this.mode === 'editor');
     },
     mode() {
-      return this.$root.$children[0].mode;
+      return (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor';
     },
   },
 };

@@ -10,7 +10,6 @@
     :validation-data="validationData"
     :label="label"
     :render-var-html="renderVarHtml"
-    v-on="$listeners"
   />
 </template>
 

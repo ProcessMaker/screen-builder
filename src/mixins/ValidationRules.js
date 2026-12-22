@@ -1,4 +1,4 @@
-import { helpers } from 'vuelidate/lib/validators';
+import { helpers } from '@vuelidate/validators';
 import moment from 'moment';
 import { get, isNil } from 'lodash';
 
@@ -16,15 +16,33 @@ import {
   email,
   ipAddress,
   macAddress,
-  //sameAs,
   url,
   not,
   or,
-  and,
-  maxItems,
-  minItems,
-  type,
-} from 'vuelidate/lib/validators';
+  and
+} from '@vuelidate/validators';
+
+const maxItems = (max) =>
+  helpers.withParams({ type: 'maxItems', max }, (value) => {
+    if (!Array.isArray(value)) return true;
+    return value.length <= max;
+  });
+
+const minItems = (min) =>
+  helpers.withParams({ type: 'minItems', min }, (value) => {
+    if (!Array.isArray(value)) return true;
+    return value.length >= min;
+  });
+
+const type = (expected) =>
+  helpers.withParams({ type: 'type', expected }, (value) => {
+    if (value === null || value === undefined || value === '') return true;
+    // eslint-disable-next-line valid-typeof
+    if (expected === 'array') return Array.isArray(value);
+    if (expected === 'object') return typeof value === 'object' && !Array.isArray(value);
+    // eslint-disable-next-line valid-typeof
+    return typeof value === expected;
+  });
 
 export const ValidationMsg = {
   in: 'Invalid value',

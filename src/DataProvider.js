@@ -20,8 +20,8 @@ export default {
   screensCache: [],
   cachedScreenPromises: [],
 
-  install(Vue) {
-    Vue.prototype.$dataProvider = this;
+  install(app) {
+    app.config.globalProperties.$dataProvider = this;
   },
   apiInstance() {
     // Use the real apiClient
@@ -189,6 +189,11 @@ export default {
 
   flushScreenCache() {
     this.cachedScreenPromises.splice(0, this.cachedScreenPromises.length);
+    // Standalone stub GET cache (Select List Cache tests)
+    const stubCache = window.ProcessMaker?.apiClient?._getCache;
+    if (stubCache?.clear) {
+      stubCache.clear();
+    }
   },
 
   postScript(id, params, options = {}) {

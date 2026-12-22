@@ -39,6 +39,7 @@ const CONFIG_FIELDS = [
 ];
 
 export default {
+  inheritAttrs: false,
   props: ["value"],
   data() {
     return {
@@ -94,14 +95,14 @@ export default {
     }, 1000);
   },
   mounted() {
-    this.$root.$on("change-pmql", (val) => {
+    window.ProcessMaker.EventBus.$on("change-pmql", (val) => {
       this.pmql = val;
     });
     this.getCollections();
     if (this.collectionId) {
       this.getFields();
     }
-    this.$root.$on("collection-screen-mode", (mode) => {
+    window.ProcessMaker.EventBus.$on("collection-screen-mode", (mode) => {
       this.screenMode = mode;
     });
   },

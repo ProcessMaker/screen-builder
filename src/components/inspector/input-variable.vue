@@ -25,6 +25,7 @@
 
 <script>
 export default {
+  inheritAttrs: false,
   props: {
     builder: Object,
     selectedControl: Object,

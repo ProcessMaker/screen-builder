@@ -93,7 +93,7 @@
       </uploader-drop>
       
       <uploader-list v-else>
-        <template slot-scope = "{ fileList }">
+        <template v-slot="{ fileList }">
           <ul v-if="uploading">
             <li v-for="file in fileList" :key="file.id">
               <uploader-file :file="file" :list="true"/>
@@ -132,7 +132,7 @@
 
 <script>
 import { createUniqIdsMixin } from 'vue-uniq-ids';
-import uploader from 'vue-simple-uploader';
+import uploader from '@/components/common/SimpleUploader.js';
 import _ from 'lodash';
 import { RequiredAsterisk } from '@processmaker/vue-form-elements';
 
@@ -174,13 +174,13 @@ export default {
       this.fetchFiles();
     }
     
-    this.$root.$on('set-upload-data-name',
+    window.ProcessMaker.EventBus.$on('set-upload-data-name',
       (recordList, index, id) => this.listenRecordList(recordList, index, id));
 
-    this.$root.$on('removed-record',
+    window.ProcessMaker.EventBus.$on('removed-record',
       (recordList, record) => this.listenRemovedRecord(recordList, record));
 
-    this.$root.$on('removed-loop',
+    window.ProcessMaker.EventBus.$on('removed-loop',
       (loop, removed) => this.listenRemovedLoop(loop, removed));
     
     window.ProcessMaker.EventBus.$on("modal-shown", () => {
@@ -258,7 +258,7 @@ export default {
       return ((this.mode === 'preview' && !window.exampleScreens) || this.mode === 'editor');
     },
     mode() {
-      return this.$root.$children[0].mode;
+      return (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor';
     },
     classList() {
       return {
@@ -509,13 +509,13 @@ export default {
     },
     removeFromFiles(id) {
       const idx = this.files.findIndex(f => f.id === id);
-      this.$delete(this.files, idx);
+      delete this.files[idx];
 
       if (this.nativeFiles[id]) {
         if (this.$refs.uploader) {
           this.$refs.uploader.uploader.removeFile(this.nativeFiles[id]);
         }
-        this.$delete(this.nativeFiles, id);
+        delete this.nativeFiles[id];
       }
       this.$emit('file-deleted', this.files);
     },
@@ -652,7 +652,7 @@ export default {
           fileType: rootFile.fileType,
         };
 
-        this.$set(this.nativeFiles, id, rootFile);
+        this.nativeFiles[id] = rootFile;
         this.addToFiles(fileInfo);
       } else {
         this.$emit('input', name);

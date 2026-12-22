@@ -20,7 +20,7 @@ export default {
   created() {
     window.addEventListener("resize", this.resizeHandler);
   },
-  destroyed() {
+  unmounted() {
     window.removeEventListener("resize", this.resizeHandler);
   },
   mounted() {

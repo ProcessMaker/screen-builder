@@ -73,7 +73,7 @@ export default {
         return;
       }
       const removed = this.value.pop();
-      this.$root.$emit("removed-loop", this, removed);
+      window.ProcessMaker.EventBus.$emit("removed-loop", this, removed);
     },
     removeConfirm() {
       if (this.isDisabled) {

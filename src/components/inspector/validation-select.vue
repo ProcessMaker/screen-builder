@@ -23,10 +23,10 @@
           :class="fieldClass"
           data-cy="select-rule"
         >
-          <template slot="noResult">{{
+          <template #noResult>{{
             $t("No elements found. Consider changing the search query.")
           }}</template>
-          <template slot="noOptions">{{ $t("No Data Available") }}</template>
+          <template #noOptions>{{ $t("No Data Available") }}</template>
         </multiselect>
         <div v-if="optionError" class="invalid-feedback d-block">
           <div>{{ optionError }}</div>
@@ -189,6 +189,7 @@ import _ from "lodash";
 import InputVariable from "./input-variable.vue";
 
 export default {
+  inheritAttrs: false,
   components: {
     FormInput,
     InputVariable,
@@ -631,8 +632,8 @@ export default {
     },
     onUpdate(rule, index) {
       const content = this.formatRuleContentAsId(rule.content);
-      this.$root.$emit("bv::toggle::collapse", content);
-      this.$set(this.rules[index], "visible", false);
+      window.ProcessMaker.EventBus.$emit("bv::toggle::collapse", content);
+      this.rules[index].visible = false;
       this.cloneRules = JSON.parse(JSON.stringify(this.rules));
     },
     onCancel(rule, index) {
@@ -652,7 +653,7 @@ export default {
         });
         this.rules[index].configs = rule.configs;
       }
-      this.$root.$emit("bv::toggle::collapse", content);
+      window.ProcessMaker.EventBus.$emit("bv::toggle::collapse", content);
     },
     formatRuleContentAsId(content) {
       return content.toLowerCase().split(" ").join("-");

@@ -79,7 +79,9 @@ export default {
       },
       set(data) {
         Object.keys(data).forEach((variable) => {
-          this.validationData && this.$set(this.validationData, variable, data[variable]);
+          if (this.validationData) {
+            this.validationData[variable] = data[variable];
+          }
         });
       },
     },
@@ -171,7 +173,7 @@ export default {
                 globalObject['nestedScreens'] = {};
               }
               globalObject.nestedScreens['id_' + id] = this.config;
-              this.$root.$emit('nested-screen-updated');
+              window.ProcessMaker.EventBus.$emit('nested-screen-updated');
             }
           });
       }

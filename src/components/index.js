@@ -1,5 +1,6 @@
 // Import our components
 import VueFormElements from "@processmaker/vue-form-elements";
+import { createStore } from "vuex";
 import VueFormBuilder from "./vue-form-builder.vue";
 import VueFormRenderer from "./vue-form-renderer.vue";
 import * as renderer from "./renderer";
@@ -28,7 +29,6 @@ import DefaultLoadingSpinner from "./utils/default-loading-spinner.vue";
 import DataProvider from "../DataProvider";
 import { cacheAdapterEnhancer } from "axios-extensions";
 import { LRUCache } from "lru-cache";
-import Vuex from "vuex";
 import globalErrorsModule from "../store/modules/globalErrorsModule";
 import undoRedoModule from "../store/modules/undoRedoModule";
 import clipboardModule from "../store/modules/clipboardModule";
@@ -56,12 +56,14 @@ import FormCollectionRecordControl from "./renderer/form-collection-record-contr
 import FormCollectionViewControl from "./renderer/form-collection-view-control.vue";
 import VueRenderPreview from "./renderer/vueRender/VueRenderPreview.vue";
 import VueRenderEditor from "./renderer/vueRender/VueRenderEditor.vue";
+import { installBootstrap } from "./bootstrap";
+import SimpleUploader from "./common/SimpleUploader";
 
 const rendererComponents = {
   ...renderer,
   FormMultiColumn
 };
-export {default as globalProperties, formTypes} from "../global-properties";
+export { default as globalProperties, formTypes } from "../global-properties";
 export {
   bgcolorProperty,
   colorProperty,
@@ -121,9 +123,10 @@ export * from "../mixins";
  * @returns {object|null}
  */
 function findScreenOwner(control) {
-  let owner = control.$parent;
+  let owner = control?.$parent;
   while (owner) {
-    const isScreen = owner.$options.name === "ScreenContent";
+    const isScreen = owner.$options?.name === "ScreenContent"
+      || owner.$?.type?.name === "ScreenContent";
     if (isScreen) {
       return owner;
     }
@@ -132,64 +135,73 @@ function findScreenOwner(control) {
   return null;
 }
 
+function createScreenStore() {
+  return createStore({
+    modules: {
+      globalErrorsModule,
+      // @todo Improve how to load this module, it is used only in the form builder, not used in the form renderer.
+      undoRedoModule,
+      clipboardModule
+    }
+  });
+}
+
 // Export our Vue plugin as our default
 export default {
-  install(Vue) {
+  install(app) {
     // First check to see if we're already installed
     /* istanbul ignore next */
-    if (Vue._processMakerVueFormBuilderInstalled) {
+    if (app._processMakerVueFormBuilderInstalled) {
       return;
     }
 
     // Boolean flag to see if we're already installed
-    Vue._processMakerVueFormBuilderInstalled = true;
+    app._processMakerVueFormBuilderInstalled = true;
+
+    installBootstrap(app);
+    app.use(SimpleUploader);
 
     // Register the builder and renderer
-    Vue.component("AddLoopRow", AddLoopRow);
-    Vue.component("FormImage", FormImage);
-    Vue.component("FormAvatar", FormAvatar);
-    Vue.component("FormLoop", FormLoop);
-    Vue.component("FormDynamicPanel", FormDynamicPanel);
-    Vue.component("FormMultiColumn", FormMultiColumn);
-    Vue.component("FormNestedScreen", FormNestedScreen);
-    Vue.component("FormRecordList", FormRecordList);
-    Vue.component("Loop", Loop);
-    Vue.component("DynamicPanel", DynamicPanel);
-    Vue.component("MultiColumn", MultiColumn);
-    Vue.component("NewFormMultiColumn", NewFormMultiColumn);
-    Vue.component("ScreenRenderer", ScreenRenderer);
-    Vue.component("Task", Task);
-    Vue.component("VueFormBuilder", VueFormBuilder);
-    Vue.component("VueFormRenderer", VueFormRenderer);
-    Vue.component("DefaultLoadingSpinner", DefaultLoadingSpinner);
-    Vue.use(VueFormElements);
-    Vue.component("VueRenderPreview", VueRenderPreview);
-    Vue.component("VueRenderEditor", VueRenderEditor);
-    Vue.component("FormButton", FormButton);
-    Vue.component("FileUpload", FileUpload);
-    Vue.component("FileDownload", FileDownload);
-    Vue.component("FormAnalyticsChart", FormAnalyticsChart);
-    Vue.component("FormMaskedInput", FormMaskedInput);
-    Vue.use(DataProvider);
+    app.component("AddLoopRow", AddLoopRow);
+    app.component("FormImage", FormImage);
+    app.component("FormAvatar", FormAvatar);
+    app.component("FormLoop", FormLoop);
+    app.component("FormDynamicPanel", FormDynamicPanel);
+    app.component("FormMultiColumn", FormMultiColumn);
+    app.component("FormNestedScreen", FormNestedScreen);
+    app.component("FormRecordList", FormRecordList);
+    app.component("Loop", Loop);
+    app.component("DynamicPanel", DynamicPanel);
+    app.component("MultiColumn", MultiColumn);
+    app.component("NewFormMultiColumn", NewFormMultiColumn);
+    app.component("ScreenRenderer", ScreenRenderer);
+    app.component("Task", Task);
+    app.component("VueFormBuilder", VueFormBuilder);
+    app.component("VueFormRenderer", VueFormRenderer);
+    app.component("vue-form-renderer", VueFormRenderer);
+    app.component("DefaultLoadingSpinner", DefaultLoadingSpinner);
+    app.use(VueFormElements);
+    // VFE also registers B* shims; re-apply ours so imperative modal APIs win
+    installBootstrap(app);
+    app.component("VueRenderPreview", VueRenderPreview);
+    app.component("VueRenderEditor", VueRenderEditor);
+    app.component("FormButton", FormButton);
+    app.component("FileUpload", FileUpload);
+    app.component("FileDownload", FileDownload);
+    app.component("FormAnalyticsChart", FormAnalyticsChart);
+    app.component("FormMaskedInput", FormMaskedInput);
+    app.use(DataProvider);
 
-    Vue.use(Vuex);
-    Vue.component("FormListTable", FormListTable);
-    Vue.component("LinkButton", LinkButton);
-    Vue.component("CaseProgressBar", CaseProgressBar);
-    Vue.component("FormCollectionRecordControl", FormCollectionRecordControl);
-    Vue.component("FormCollectionViewControl", FormCollectionViewControl);
-    const store = new Vuex.Store({
-      modules: {
-        globalErrorsModule,
-        // @todo Improve how to load this module, it is used only in the form builder, not used in the form renderer.
-        undoRedoModule,
-        clipboardModule
-      }
-    });
-    Vue.mixin({ store });
+    const store = createScreenStore();
+    app.use(store);
+    app.component("FormListTable", FormListTable);
+    app.component("LinkButton", LinkButton);
+    app.component("CaseProgressBar", CaseProgressBar);
+    app.component("FormCollectionRecordControl", FormCollectionRecordControl);
+    app.component("FormCollectionViewControl", FormCollectionViewControl);
 
     // Helper to access data reference.
-    Vue.mixin({
+    app.mixin({
       methods: {
         getScreenDataReference(customProperties = null, setter = null) {
           const control = this;

@@ -23,11 +23,13 @@
 </template>
 
 <script>
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import _ from 'lodash';
 
 export default {
-  props: ['value', 'helper'],
+  inheritAttrs: false,
+  props: ['value', 'modelValue', 'helper'],
+  emits: ['input', 'update:modelValue'],
   components: {
     MonacoEditor,
   },    
@@ -51,24 +53,14 @@ export default {
   watch: {
     value: {
       handler() {
-        if (_.isEqual(this.configValue, this.value)) {
-          return;
-        }
-                
-        this.mode = 'basic';
-        this.basicValue = '';
-        this.jsValue    = '';
-                
-        if (!this.value) {
-          return;
-        }
-
-        if (typeof this.value === 'string') {
-          this.mode = 'basic';
-          this.effectiveValue = this.value;
-        } else {
-          this.mode = this.value.mode;
-          this.effectiveValue = this.value.value;
+        this.syncFromProp(this.value);
+      },
+      immediate: true,
+    },
+    modelValue: {
+      handler() {
+        if (this.modelValue !== undefined) {
+          this.syncFromProp(this.modelValue);
         }
       },
       immediate: true,
@@ -104,8 +96,30 @@ export default {
     },
   },
   methods: {
+    boundValue() {
+      return this.modelValue !== undefined ? this.modelValue : this.value;
+    },
+    syncFromProp(raw) {
+      if (_.isEqual(this.configValue, raw)) {
+        return;
+      }
+      this.mode = 'basic';
+      this.basicValue = '';
+      this.jsValue = '';
+      if (!raw) {
+        return;
+      }
+      if (typeof raw === 'string') {
+        this.mode = 'basic';
+        this.effectiveValue = raw;
+      } else {
+        this.mode = raw.mode;
+        this.effectiveValue = raw.value;
+      }
+    },
     emit() {
       this.$emit('input', this.configValue);
+      this.$emit('update:modelValue', this.configValue);
     },
   },
 };

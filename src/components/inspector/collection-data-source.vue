@@ -75,6 +75,7 @@ const CONFIG_FIELDS = [
   "singleField"
 ];
 export default {
+  inheritAttrs: false,
   components: {
     CollectionRecordsList
   },
@@ -150,19 +151,19 @@ export default {
     },
     sourceOptions: {
       handler(changeOption) {
-        this.$root.$emit("record-list-option", changeOption);
+        window.ProcessMaker.EventBus.$emit("record-list-option", changeOption);
       }
     },
     collectionFields: {
       handler(collectionFieldsData) {
         this.getCollectionColumns(collectionFieldsData);
-        this.$root.$emit("record-list-collection", collectionFieldsData);
+        window.ProcessMaker.EventBus.$emit("record-list-collection", collectionFieldsData);
       },
       deep: true
     },
     pmql: {
       handler(newPmql) {
-        this.$root.$emit("change-pmql", newPmql);
+        window.ProcessMaker.EventBus.$emit("change-pmql", newPmql);
       }
     },
     submitCollectionCheck(newValue) {
@@ -176,17 +177,17 @@ export default {
     }
   },
   mounted() {
-    this.$root.$emit("record-list-option", this.sourceOptions);
+    window.ProcessMaker.EventBus.$emit("record-list-option", this.sourceOptions);
   },
   methods: {
     displayOptionChange() {
       this.collectionFields = [];
       this.collectionFieldsColumns = [];
       this.pmql = null;
-      this.$root.$emit("collection-changed", true);
+      window.ProcessMaker.EventBus.$emit("collection-changed", true);
     },
     collectionIdChanged() {
-      this.$root.$emit("collection-changed", true);
+      window.ProcessMaker.EventBus.$emit("collection-changed", true);
     },
     dataSelectionChanged() {
       this.singleField = null;

@@ -9,8 +9,8 @@
     <custom-css-output>{{ customCssWrapped }}</custom-css-output>
     <screen-renderer
       ref="renderer"
-      :value="data"
-      :_parent="_parent || data?._parent"
+      :value="screenData"
+      :_parent="_parent || screenData?._parent"
       :definition="definition"
       :is-mobile="responsiveIsMobile"
       :current-page="currentPage"
@@ -46,13 +46,10 @@ export default {
   name: "VueFormRenderer",
   components: { ScreenRenderer, CustomCssOutput },
   mixins: [CurrentPageProperty, DeviceDetector, VariablesToSubmitFilter],
-  model: {
-    prop: "data",
-    event: "update"
-  },
   props: [
     "config",
     "data",
+    "modelValue",
     "_parent",
     "page",
     "computed",
@@ -68,6 +65,7 @@ export default {
     "taskdraft",
     "readOnly"
   ],
+  emits: ["update", "update:modelValue", "submit", "page-navigate", "update-state"],
   inject: {
     parentFormReadOnlyState: {
       from: "formReadOnlyState",
@@ -132,6 +130,12 @@ export default {
     };
   },
   computed: {
+    // App.vue uses Vue 3 v-model (modelValue); older callers still pass `data`.
+    screenData() {
+      return this.modelValue !== undefined && this.modelValue !== null
+        ? this.modelValue
+        : this.data;
+    },
     containerClass() {
       return this.parentScreen
         ? `screen-${this.parentScreen}`
@@ -174,10 +178,11 @@ export default {
         });
       }
     },
-    data: {
+    screenData: {
       deep: true,
       handler() {
-        this.$emit("update", this.data);
+        this.$emit("update", this.screenData);
+        this.$emit("update:modelValue", this.screenData);
         const mainScreen = this.getMainScreen();
         if (mainScreen) {
           this.validate(mainScreen);
@@ -214,7 +219,7 @@ export default {
     // Initialize the clipboard module
     this.$store.dispatch('clipboardModule/initializeClipboard');
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.containerObserver.disconnect();
     if (this.containerObserverFrame) {
       cancelAnimationFrame(this.containerObserverFrame);
@@ -258,7 +263,11 @@ export default {
       return config;
     },
     checkForNestedScreenErrors(child) {
-      if (child.$options._componentTag !== "FormNestedScreen") {
+      const componentOptions = child?.$options;
+      const componentName = componentOptions?._componentTag
+        || child?.$?.type?.name;
+
+      if (componentName !== "FormNestedScreen") {
         return;
       }
 
@@ -274,7 +283,7 @@ export default {
       const config = _.cloneDeep(this.definition.config);
 
       this.checkForRecordList(items, config);
-      this.dataTypeValidator = ValidatorFactory(config, this.data);
+      this.dataTypeValidator = ValidatorFactory(config, this.screenData);
       this.errors = this.dataTypeValidator.getErrors();
 
       if (this.errors) {

@@ -105,16 +105,13 @@ export default {
           return;
         }
         Object.keys(data).forEach((variable) => {
-          this.validationData &&
-            this.$set(this.validationData, variable, data[variable]);
+          if (this.validationData) {
+            this.validationData[variable] = data[variable];
+          }
         });
         if (this.collection) {
-          this.$set(
-            this.collection,
-            "data",
-            Array.isArray(data) ? data : [data]
-          );
-          this.$set(this.collection, "screen", this.screenCollectionId);
+          this.collection.data = Array.isArray(data) ? data : [data];
+          this.collection.screen = this.screenCollectionId;
         }
       }
     }
@@ -124,12 +121,8 @@ export default {
       if (collection) {
         this.selCollectionId = collection.collectionId;
         const currentData = this.localData;
-        this.$set(
-          collection,
-          "data",
-          Array.isArray(currentData) ? currentData : [currentData]
-        );
-        this.$set(collection, "screen", this.screenCollectionId);
+        collection.data = Array.isArray(currentData) ? currentData : [currentData];
+        collection.screen = this.screenCollectionId;
       }
     },
     record(record) {
@@ -175,7 +168,7 @@ export default {
     }
   },
   mounted() {
-    this.$root.$on("taskdraft-input", (val) => {
+    window.ProcessMaker.EventBus.$on("taskdraft-input", (val) => {
       this.taskDraft = val;
     });
 

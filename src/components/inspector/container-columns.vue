@@ -79,10 +79,11 @@
 </template>
 
 <script>
-import draggable from 'vuedraggable';
+import draggable from '@/components/common/Draggable.vue';
 import {FormInput, FormCheckbox, FormTextArea} from '@processmaker/vue-form-elements';
 
 export default {
+  inheritAttrs: false,
   components: {
     FormInput,
     FormCheckbox,
@@ -113,10 +114,7 @@ export default {
     },
   },
   props: ['label', 'options', 'helper'],
-  model: {
-    prop: 'options',
-    event: 'change',
-  },
+  emits: ['change', 'update:modelValue', 'update:options'],
   computed: {
     deleteIf() {
       //must have at least one column

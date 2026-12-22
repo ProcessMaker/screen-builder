@@ -86,7 +86,7 @@ export default {
           }
           else {
             // If it is a new variable, the value  is set directly
-            this.$set(this.vdata, map.key, response[map.key]);
+            this.vdata[map.key] = response[map.key];
           }
         }, this);
 
@@ -135,7 +135,7 @@ export default {
       );
     }
   },
-  destroyed() {
+  unmounted() {
     this.cleanEchoListeners();
   },
 };

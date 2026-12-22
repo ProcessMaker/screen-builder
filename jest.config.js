@@ -1,30 +1,31 @@
+process.env.TZ = "America/Toronto";
+
 module.exports = {
-  moduleFileExtensions: [
-    'js',
-    'jsx',
-    'json',
-    'vue',
-  ],
+  testEnvironment: "jsdom",
+  moduleFileExtensions: ["js", "json", "vue"],
   transform: {
-    '^.+\\.vue$': 'vue-jest',
-    '.+\\.(css|styl|less|sass|scss|svg|png|jpg|ttf|woff|woff2)$': 'jest-transform-stub',
-    '^.+\\.jsx?$': 'babel-jest',
+    "^.+\\.vue$": "@vue/vue3-jest",
+    "^.+\\.jsx?$": "babel-jest",
+    ".+\\.(css|styl|less|sass|scss|svg|png|jpg|ttf|woff|woff2)$":
+      "jest-transform-stub"
   },
   moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-    '\\.(css|less)$': 'identity-obj-proxy',
+    "^@/(.*)$": "<rootDir>/src/$1",
+    "@processmaker/vue-form-elements/dist/vue-form-elements.css":
+      "identity-obj-proxy",
+    "@processmaker/vue-form-elements$":
+      "<rootDir>/../vue-form-elements/src/components/new_index.js",
+    "\\.(css|less|scss|sass)$": "identity-obj-proxy"
   },
-  snapshotSerializers: [
-    'jest-serializer-vue',
-  ],
   testMatch: [
-    '**/tests/unit/**/*.spec.(js|jsx|ts|tsx)|**/__tests__/*.(js|jsx|ts|tsx)',
+    "**/tests/unit/**/*.spec.(js|jsx|ts|tsx)|**/__tests__/*.(js|jsx|ts|tsx)"
   ],
-  testEnvironment: 'jsdom',
-  testEnvironmentOptions: {
-    url: 'http://localhost/',
-  },
   transformIgnorePatterns: [
-    'node_modules/(?!(vuetable-2|vue-uniq-ids|@processmaker/vue-form-elements/src)/)',
+    "node_modules/(?!(@chantouchsek/validatorjs|vuedraggable|maska|@processmaker/vue-form-elements)/)"
   ],
+  setupFiles: ["<rootDir>/tests/setup.js"],
+  testEnvironmentOptions: {
+    url: "http://localhost/",
+    customExportConditions: ["node", "node-addons"]
+  }
 };

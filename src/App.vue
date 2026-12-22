@@ -1,6 +1,6 @@
 <template>
   <b-container id="screen-builder-container" class="h-100">
-    <b-card id="app" no-body class="h-100 bg-white border-top-0 ">
+    <b-card no-body class="h-100 bg-white border-top-0">
       <!-- Card Header -->
       <b-card-header class="bg-white p-0">
         <b-row>
@@ -50,9 +50,9 @@
 
           <b-col v-if="displayBuilder && !displayPreview" class="text-right">
             <screen-toolbar
-              :disabled="$refs.builder?.isCurrentPageClipboard"
-              @undo="$refs.builder.undo()"
-              @redo="$refs.builder.redo()"
+              :disabled="builderInstance?.isCurrentPageClipboard"
+              @undo="builderInstance?.undo()"
+              @redo="builderInstance?.redo()"
               @open-templates="openTemplatesPanel"
               @open-calc="openComputedProperties"
               @open-customCss="openCustomCSS"
@@ -107,14 +107,15 @@
       <b-card-body class="overflow-auto p-0 m-0">
         <!-- Vue-form-builder -->
         <vue-form-builder
-          ref="builder"
+          :ref="setBuilderRef"
           :validation-errors="validationErrors"
           :class="displayBuilder ? 'd-flex' : 'd-none'"
           :screen="screen"
           title="Default"
           :render-controls="displayBuilder"
-          @change="updateConfig"
           :screen-type="displayType"
+          @change="updateConfig"
+          @ready="onBuilderReady"
         >
           <default-loading-spinner />
         </vue-form-builder>
@@ -318,7 +319,7 @@
 </template>
 
 <script>
-import MonacoEditor from "vue-monaco";
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import { cloneDeep, debounce } from "lodash";
 import { mapMutations } from "vuex";
 import Validator from "@chantouchsek/validatorjs";
@@ -334,7 +335,6 @@ import canOpenJsonFile from "./mixins/canOpenJsonFile";
 import controlConfig from "./form-builder-controls";
 import globalProperties from "./global-properties";
 
-import "bootstrap";
 import "./assets/css/tabs.css";
 
 // To include another language in the Validator with variable processmaker
@@ -453,7 +453,9 @@ export default {
       },
       showTemplatesPanel: false,
       sharedTemplatesData: null,
-      displayType: 'form'
+      displayType: "form",
+      builderInstance: null,
+      controlsRegistered: false
     };
   },
   computed: {
@@ -550,23 +552,26 @@ export default {
       //Validator.useLang(globalObject.ProcessMaker.user.lang);
       globalObject.ProcessMaker.setValidatorLanguage(Validator, globalObject.ProcessMaker.user.lang);
     }
-    // Iterate through our initial config set, calling this.addControl
-    controlConfig.forEach((config) => {
-      config.control.inspector.push(...globalProperties[0].inspector);
-
-      this.addControl(
-        config.control,
-        config.rendererComponent,
-        config.rendererBinding,
-        config.builderComponent,
-        config.builderBinding
-      );
+    // Fallback if @ready already fired before the listener was attached
+    this.$nextTick(() => {
+      if (!this.controlsRegistered && this.builderInstance) {
+        this.registerControls();
+      }
     });
-
-    this.loadFromLocalStorage();
   },
   methods: {
     ...mapMutations("globalErrorsModule", { setStoreMode: "setMode" }),
+    setBuilderRef(builder) {
+      if (!builder) {
+        return;
+      }
+      this.builderInstance = builder;
+      // Callback refs are reliable in Vue 3 even when $refs is empty
+      if (!this.controlsRegistered) {
+        this.registerControls();
+        this.$nextTick(() => this.loadFromLocalStorage());
+      }
+    },
     updateDataInput() {
       this.updateDataInputNow();
     },
@@ -602,7 +607,7 @@ export default {
         this.rendererKey++;
         this.$refs.renderer.hasSubmitted(false);
       } else {
-        this.$refs.builder.refreshContent();
+        (this.builderInstance || this.$refs.builder)?.refreshContent();
       }
       this.setStoreMode(this.mode);
       this.mode = mode;
@@ -614,21 +619,32 @@ export default {
       });
     },
     loadFromLocalStorage() {
+      const builder = this.builderInstance || this.$refs.builder;
       const savedConfig = localStorage.getItem("savedConfig");
       const savedWatchers = localStorage.getItem("savedWatchers");
       const customCSS = localStorage.getItem("customCSS");
       const computed = localStorage.getItem("computed");
-      const savedClipboard = localStorage.getItem("savedClipboard");  
 
-      if (savedConfig) {
-        const config = JSON.parse(savedConfig);
-        this.$refs.builder.config = config;
-        this.$refs.builder.migrateConfig();
+      if (savedConfig && builder) {
+        try {
+          const config = JSON.parse(savedConfig);
+          builder.config = config;
+          if (typeof builder.migrateConfig === "function") {
+            builder.migrateConfig();
+          }
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.warn("[screen-builder] failed to restore savedConfig", error);
+        }
       }
 
       if (savedWatchers) {
-        const watcherConfig = JSON.parse(savedWatchers);
-        this.watchers = watcherConfig;
+        try {
+          this.watchers = JSON.parse(savedWatchers);
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.warn("[screen-builder] failed to restore watchers", error);
+        }
       }
 
       if (customCSS) {
@@ -636,7 +652,12 @@ export default {
       }
 
       if (computed) {
-        this.computed = JSON.parse(computed);
+        try {
+          this.computed = JSON.parse(computed);
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.warn("[screen-builder] failed to restore computed", error);
+        }
       }
     },
     saveToLocalStorage() {
@@ -710,13 +731,13 @@ export default {
       return validationErrors;
     },
     focusInspector(validate) {
-      this.$refs.builder.focusInspector(validate);
+      (this.builderInstance || this.$refs.builder)?.focusInspector(validate);
     },
     openWatchersPopup() {
       this.$refs.watchersPopup.show();
     },
     openTemplatesPanel() {
-      this.$refs.builder.openTemplatesPanel();
+      (this.builderInstance || this.$refs.builder)?.openTemplatesPanel();
     },
     openComputedProperties() {
       this.$refs.computedProperties.show();
@@ -725,12 +746,68 @@ export default {
       this.$refs.customCSS.show();
     },
     updateConfig(newConfig) {
+      if (!Array.isArray(newConfig)) {
+        return;
+      }
       this.config = newConfig;
       // Recount number of elements
       this.countElements();
     },
     previewSubmit() {
       alert("Preview Form was Submitted");
+    },
+    onBuilderReady(builder) {
+      this.builderInstance = builder || this.builderInstance || this.$refs.builder;
+      this.registerControls();
+      this.$nextTick(() => this.loadFromLocalStorage());
+    },
+    registerControls() {
+      const builder = this.builderInstance || this.$refs.builder;
+      if (!builder || typeof builder.addControl !== "function") {
+        // eslint-disable-next-line no-console
+        console.warn("[screen-builder] builder missing on ready", {
+          hasBuilder: !!builder,
+          refKeys: Object.keys(this.$refs || {})
+        });
+        return;
+      }
+
+      if (this.controlsRegistered && builder.controls?.length) {
+        return;
+      }
+
+      controlConfig.forEach((config) => {
+        try {
+          if (
+            config.control.inspector &&
+            !config.control.__pmGlobalPropsAdded
+          ) {
+            config.control.inspector.push(...globalProperties[0].inspector);
+            config.control.__pmGlobalPropsAdded = true;
+          }
+          this.addControl(
+            config.control,
+            config.rendererComponent,
+            config.rendererBinding,
+            config.builderComponent,
+            config.builderBinding
+          );
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error(
+            "Failed to register control",
+            config?.control?.label,
+            error
+          );
+        }
+      });
+
+      this.controlsRegistered = true;
+      // eslint-disable-next-line no-console
+      console.info(
+        "[screen-builder] controls registered:",
+        builder.controls?.length
+      );
     },
     addControl(
       control,
@@ -739,11 +816,23 @@ export default {
       builderComponent,
       builderBinding
     ) {
-      // Add it to the renderer
-      this.$refs.renderer.$options.components[rendererBinding] =
-        rendererComponent;
-      // Add it to the form builder
-      this.$refs.builder.addControl(control, builderComponent, builderBinding);
+      if (!this.rendererComponents) {
+        this.rendererComponents = {};
+      }
+      this.rendererComponents[rendererBinding] = rendererComponent;
+
+      const renderer = this.$refs.renderer;
+      if (renderer) {
+        if (!renderer.localComponents) {
+          renderer.localComponents = {};
+        }
+        renderer.localComponents[rendererBinding] = rendererComponent;
+      }
+
+      const builder = this.builderInstance || this.$refs.builder;
+      if (builder && typeof builder.addControl === "function") {
+        builder.addControl(control, builderComponent, builderBinding);
+      }
     }
   }
 };
@@ -751,7 +840,7 @@ export default {
 
 <style lang="scss">
 @import "bootstrap/dist/css/bootstrap";
-@import "bootstrap-vue/dist/bootstrap-vue";
+
 @import "assets/css/custom";
 
 $validation-panel-bottom: 3.5rem;

@@ -1,56 +1,24 @@
 /* istanbul ignore file */
-import Vue from "vue";
+import { createApp } from "vue";
+import { createStore } from "vuex";
+import createEventBus from "@/createEventBus";
 import App from "./App.vue";
 import "@fortawesome/fontawesome-free/css/all.min.css";
+import "bootstrap/dist/css/bootstrap.css";
 import i18next from "i18next";
-import VueI18Next from "@panter/vue-i18next";
 import "@processmaker/vue-form-elements/dist/vue-form-elements.css";
-import Vuex from "vuex";
 import axios from "axios";
 import { cacheAdapterEnhancer } from "axios-extensions";
-import { BootstrapVue, IconsPlugin } from "bootstrap-vue";
-import { Multiselect } from "@processmaker/vue-multiselect";
-import "@processmaker/vue-multiselect/dist/vue-multiselect.min.css";
 import { LRUCache } from "lru-cache";
-import VueFormElements from "@processmaker/vue-form-elements";
 import undoRedoModule from "@/store/modules/undoRedoModule";
 import globalErrorsModule from "@/store/modules/globalErrorsModule";
 import clipboardModule from "@/store/modules/clipboardModule";
 import ScreenBuilder from "@/components";
 import TestComponents from "../tests/components";
 
-Vue.use(BootstrapVue);
-Vue.use(IconsPlugin);
-Vue.config.productionTip = false;
-
-// Allow strings to be wrapped in $t(...) for translating
-// outside this package. This standalone app just returns
-// the English string
-Vue.use(VueI18Next);
 i18next.init({ lng: "en" });
-Vue.mixin({ i18n: new VueI18Next(i18next) });
-Vue.use(Vuex);
-Vue.use(ScreenBuilder);
-Vue.use(VueFormElements);
-Vue.component("Multiselect", Multiselect);
 
-// Stub for standalone. Real one is in core.
-Vue.component("Required", {
-  template: '<div class="text-right"><small>* = Required</small></div>'
-});
-
-// Mock PmqlInput for test/standalone
-Vue.component("PmqlInput", {
-  props: {
-    value: {
-      type: String,
-      default: ""
-    }
-  },
-  template: '<div>PMQL: {{ value }}</div>'
-});
-
-const store = new Vuex.Store({
+const store = createStore({
   modules: {
     globalErrorsModule,
     undoRedoModule,
@@ -120,28 +88,28 @@ window.exampleScreens = [
 const exampleUsers = [
   {
     id: 1,
-    username: 'admin',
-    status: 'ACTIVE',
-    fullname: 'Administrator',
+    username: "admin",
+    status: "ACTIVE",
+    fullname: "Administrator"
   },
   {
     id: 2,
-    username: 'jdavis',
-    status: 'INACTIVE',
-    fullname: 'Jonathan Davis',
+    username: "jdavis",
+    status: "INACTIVE",
+    fullname: "Jonathan Davis"
   }
 ];
 
 const exampleGroups = [
   {
     id: 1,
-    name: 'Super Users',
-    status: 'ACTIVE',
+    name: "Super Users",
+    status: "ACTIVE"
   },
   {
     id: 2,
-    name: 'Metalheads',
-    status: 'INACTIVE',
+    name: "Metalheads",
+    status: "INACTIVE"
   }
 ];
 
@@ -156,6 +124,8 @@ const secureHandlerToggleVisibleMeta = document.head.querySelector(
   "meta[name='screen-secure-handler-toggle-visible']"
 );
 
+const eventBus = createEventBus();
+
 // Get the current protocol, hostname, and port
 const { protocol, hostname, port } = window.location;
 window.ProcessMaker = {
@@ -165,10 +135,10 @@ window.ProcessMaker = {
     lang: "en"
   },
   app: {
-    url: `${protocol}//${hostname}:${port}` // Create a URL with the current port
+    url: `${protocol}//${hostname}:${port}`
   },
-  setValidatorLanguage(language) {
-    window.ProcessMaker.user.lang = 'en';
+  setValidatorLanguage() {
+    window.ProcessMaker.user.lang = "en";
   },
   apiClient: {
     create() {
@@ -181,7 +151,30 @@ window.ProcessMaker = {
         }
       }
     },
+    // Standalone stub has no axios-extensions cache; mirror useCache for Select List Cache tests.
+    // Store in-flight promises so concurrent loop rows share one request.
+    _getCache: new Map(),
     get(url, params) {
+      const useCache =
+        params?.useCache ||
+        (window.ProcessMaker?.screen?.cacheEnabled && params?.useCache !== false);
+      const cacheKey = `${url}|${JSON.stringify(params?.params || {})}`;
+      if (useCache && this._getCache.has(cacheKey)) {
+        return this._getCache.get(cacheKey);
+      }
+      const request = this._getUncached(url, params).then((response) => {
+        if (useCache) {
+          const ttl = window.ProcessMaker?.screen?.cacheTimeout || 5000;
+          setTimeout(() => this._getCache.delete(cacheKey), ttl);
+        }
+        return response;
+      });
+      if (useCache) {
+        this._getCache.set(cacheKey, request);
+      }
+      return request;
+    },
+    _getUncached(url, params) {
       return new Promise((resolve, reject) => {
         let screen;
         if (url.substr(0, 8) === "screens/") {
@@ -214,6 +207,32 @@ window.ProcessMaker = {
               ]
             }
           });
+        } else if (
+          url.startsWith("/requests/data_sources/3/resources/ListAll/data")
+        ) {
+          // LoopSelectList / Select List Cache fixtures (collection-style DS)
+          resolve({
+            data: {
+              status: 200,
+              response: {
+                data: [
+                  {
+                    id: 1,
+                    data: { id: 1, name: "Bolivia" },
+                    collection_id: 3,
+                    title: "1"
+                  },
+                  {
+                    id: 2,
+                    data: { id: 2, name: "United States" },
+                    collection_id: 3,
+                    title: "2"
+                  }
+                ],
+                meta: { count: 2, total: 2 }
+              }
+            }
+          });
         } else if (url === "/data_sources") {
           resolve({
             data: {
@@ -224,28 +243,35 @@ window.ProcessMaker = {
                   endpoints: {
                     list: {}
                   }
+                },
+                {
+                  id: 3,
+                  name: "Countries",
+                  endpoints: {
+                    ListAll: {}
+                  }
                 }
               ]
             }
           });
-        }  else if (url === "users") {
-            resolve({
-              data: {
-                data: exampleUsers
-              }
-            });
-        }  else if (url === "groups") {
-            resolve({
-              data: {
-                data: exampleGroups
-              }
-            });
-        }  else if (url.substr(0, 6) === "users/") {
+        } else if (url === "users") {
+          resolve({
+            data: {
+              data: exampleUsers
+            }
+          });
+        } else if (url === "groups") {
+          resolve({
+            data: {
+              data: exampleGroups
+            }
+          });
+        } else if (url.substr(0, 6) === "users/") {
           const index = url.substr(6, 1);
           resolve({
             data: exampleUsers[index - 1]
           });
-        }  else if (url.substr(0, 7) === "groups/") {
+        } else if (url.substr(0, 7) === "groups/") {
           const index = url.substr(7, 1);
           resolve({
             data: exampleGroups[index - 1]
@@ -270,6 +296,30 @@ window.ProcessMaker = {
                   { value: 3, content: "Mary" },
                   { value: 4, content: "Patricia" }
                 ]
+              }
+            });
+            break;
+          case "/requests/data_sources/3":
+            resolve({
+              data: {
+                status: 200,
+                response: {
+                  data: [
+                    {
+                      id: 1,
+                      data: { id: 1, name: "Bolivia" },
+                      collection_id: 3,
+                      title: "1"
+                    },
+                    {
+                      id: 2,
+                      data: { id: 2, name: "United States" },
+                      collection_id: 3,
+                      title: "2"
+                    }
+                  ],
+                  meta: { count: 2, total: 2 }
+                }
               }
             });
             break;
@@ -306,7 +356,7 @@ window.ProcessMaker = {
       });
     }
   },
-  EventBus: new Vue(),
+  EventBus: eventBus,
   confirmModal(title, message, variant, callback) {
     if (window.confirm(`${title}: ${message}`)) {
       callback();
@@ -346,7 +396,6 @@ window.Echo = {
       }, 1000);
     });
   },
-
   eventMockNext(event, response) {
     this.listeners.forEach((listener) => {
       setTimeout(() => {
@@ -384,7 +433,7 @@ window.axios = axios.create({
 // Setup api versions
 const apiVersionConfig = [
   { version: "1.0", baseURL: "/api/1.0/" },
-  { version: "1.1", baseURL: "/api/1.1/" },
+  { version: "1.1", baseURL: "/api/1.1/" }
 ];
 
 window.axios.defaults.baseURL = apiVersionConfig[0].baseURL;
@@ -407,21 +456,54 @@ window.axios.interceptors.request.use((config) => {
 });
 
 const searchParams = new URLSearchParams(window.location.search);
-
 const scenario = searchParams?.get("scenario");
-if (scenario) {
-  if (!TestComponents[scenario]) {
-    // eslint-disable-next-line no-console
-    console.error(`Not found tests/components/${scenario}.vue`);
-  } else {
-    window.vueInstance = new Vue({
-      store,
-      render: (h) => h(TestComponents[scenario])
-    }).$mount("#app");
-  }
-} else {
-  window.vueInstance = new Vue({
-    store,
-    render: (h) => h(App)
-  }).$mount("#app");
+
+const RootComponent = scenario && TestComponents[scenario] ? TestComponents[scenario] : App;
+
+if (scenario && !TestComponents[scenario]) {
+  // eslint-disable-next-line no-console
+  console.error(`Not found tests/components/${scenario}.vue`);
+}
+
+const app = createApp(RootComponent);
+
+window.__screenBuilderErrors = [];
+app.config.errorHandler = (err, instance, info) => {
+  window.__screenBuilderErrors.push({
+    message: err?.message || String(err),
+    stack: err?.stack || null,
+    info,
+    component: instance?.$options?.name || instance?.$.type?.name || null
+  });
+  // eslint-disable-next-line no-console
+  console.error("[screen-builder] Vue error:", info, err);
+};
+
+app.config.globalProperties.$t = (key) => i18next.t(key) || key;
+app.use(store);
+// ScreenBuilder already installs vue-form-elements + bootstrap shims
+app.use(ScreenBuilder);
+
+app.component("Required", {
+  template: '<div class="text-right"><small>* = Required</small></div>'
+});
+
+app.component("PmqlInput", {
+  props: {
+    value: { type: String, default: "" },
+    modelValue: { type: String, default: undefined }
+  },
+  template: "<div>PMQL: {{ modelValue !== undefined ? modelValue : value }}</div>"
+});
+
+try {
+  window.vueInstance = app.mount("#app");
+  window.__screenBuilderApp = app;
+} catch (error) {
+  window.__screenBuilderMountError = {
+    message: error?.message || String(error),
+    stack: error?.stack || null
+  };
+  // eslint-disable-next-line no-console
+  console.error("[screen-builder] failed to mount App", error);
 }

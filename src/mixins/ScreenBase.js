@@ -75,7 +75,7 @@ export default {
   },
   mounted() {
     if(this.taskdraft){
-      this.$root.$emit("taskdraft-input", this.taskdraft);
+      window.ProcessMaker.EventBus.$emit("taskdraft-input", this.taskdraft);
     }
   },
   computed: {
@@ -86,8 +86,20 @@ export default {
       disableSubmit__: "disableSubmit",
     }),
     ...mapGetters("globalErrorsModule", ["showValidationErrors"]),
+    // Vue 3 wraps <component :is> in parents like BContainer, so $parent is
+    // not always ScreenRenderer. Walk up until we find the Json2Vue owner.
     references__() {
-      return this.$parent && this.$parent.references__;
+      let parent = this.$parent;
+      while (parent) {
+        if (
+          parent.$data &&
+          Object.prototype.hasOwnProperty.call(parent.$data, "references__")
+        ) {
+          return parent.references__;
+        }
+        parent = parent.$parent;
+      }
+      return undefined;
     },
   },
   methods: {
@@ -341,7 +353,7 @@ export default {
           }
 
           if (object instanceof Object) {
-            this.$set(object, attr, setValue);
+            object[attr] = setValue;
           }
 
           object = get(object, attr);
@@ -370,7 +382,7 @@ export default {
           // remove static value
           delete owner[key];
           // add reactive value
-          this.$set(owner, key, value);
+          owner[key] = value;
         }
       }
       return value;

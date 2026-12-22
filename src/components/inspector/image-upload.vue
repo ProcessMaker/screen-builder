@@ -22,6 +22,7 @@
 import FileUpload from 'vue-upload-component';
 
 export default {
+  inheritAttrs: false,
   props: ['value'],
   components: {
     FileUpload,

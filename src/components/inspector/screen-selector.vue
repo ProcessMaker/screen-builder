@@ -15,10 +15,10 @@
       @search-change="loadOptions"
       @open="loadOptions()"
     >
-      <template slot="noResult">
+      <template #noResult>
         <slot name="noResult">{{ $t("Not found") }}</slot>
       </template>
-      <template slot="noOptions">
+      <template #noOptions>
         <slot name="noOptions">{{ $t("No Data Available") }}</slot>
       </template>
     </multiselect>
@@ -39,6 +39,7 @@ import { formTypes } from "@/global-properties";
 const globalObject = typeof window === "undefined" ? global : window;
 
 export default {
+  inheritAttrs: false,
   mixins: [multiselectApi],
   props: {
     api: {
@@ -59,7 +60,7 @@ export default {
     }
   },
   mounted() {
-    this.$root.$on("remove-nested", (nestedScreenId) => {
+    window.ProcessMaker.EventBus.$on("remove-nested", (nestedScreenId) => {
       if (this.value === nestedScreenId) {
         this.$emit("input", null);
       }

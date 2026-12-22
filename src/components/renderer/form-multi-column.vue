@@ -7,9 +7,8 @@
         class="column-draggable"
         :key="index"
       >
-        <template v-for="(element, index) in item.filter(shouldElementBeVisible)">
+        <template v-for="(element, index) in item.filter(shouldElementBeVisible)" :key="'el-' + index">
           <component
-            :key="index"
             v-if="element.container"
             :class="elementCssClass(element)"
             ref="container"
@@ -23,7 +22,7 @@
             :form-config="formConfig"
           />
 
-          <div v-else :id="element.config.name ? element.config.name : undefined" :key="index" class="w-100" :selector="element.config.customCssSelector">
+          <div v-else :id="element.config.name ? element.config.name : undefined" class="w-100" :selector="element.config.customCssSelector">
             <component
               :class="elementCssClass(element)"
               ref="elements"
@@ -44,7 +43,7 @@
 </template>
 
 <script>
-import draggable from 'vuedraggable';
+import draggable from '@/components/common/Draggable.vue';
 import * as renderer from '@/components/renderer';
 import { HasColorProperty, shouldElementBeVisible, getValidPath } from '@/mixins';
 import FormMaskedInput from '@/components/renderer/form-masked-input';

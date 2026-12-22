@@ -155,10 +155,9 @@
               :tabindex="element.config.interactive ? 0 : -1"
               :config="element.config"
               :screen-type="screenType"
-              @input="
-                element.config.interactive
-                  ? (element.config.content = $event)
-                  : null
+              @input="onInteractiveContentInput(element, $event)"
+              @update:model-value="
+                onInteractiveContentInput(element, $event)
               "
             />
           </div>
@@ -169,7 +168,7 @@
 </template>
 
 <script>
-import draggable from "vuedraggable";
+import draggable from '@/components/common/Draggable.vue';
 import _ from "lodash";
 import {
   FormCheckbox,
@@ -184,6 +183,7 @@ import { HasColorProperty } from "@/mixins";
 import { Clipboard } from "@/mixins";
 import ClipboardButton from '../ClipboardButton.vue';
 import * as renderer from "@/components/renderer";
+import { coerceHtmlContent } from "@/utils/coerceHtmlContent";
 
 export default {
   name: "Loop",
@@ -200,7 +200,15 @@ export default {
     ...renderer
   },
   mixins: [HasColorProperty, Clipboard],
-  props: ["value", "name", "config", "selected", "validationErrors", "screenType"],
+  props: [
+    "value",
+    "modelValue",
+    "name",
+    "config",
+    "selected",
+    "validationErrors",
+    "screenType"
+  ],
   data() {
     return {
       items: [],
@@ -208,14 +216,21 @@ export default {
     };
   },
   watch: {
+    modelValue: {
+      handler() {
+        this.syncItemsFromParent();
+      },
+      immediate: true
+    },
     value: {
       handler() {
-        this.items = this.value;
+        this.syncItemsFromParent();
       },
       immediate: true
     },
     items() {
       this.$emit("input", this.items);
+      this.$emit("update:modelValue", this.items);
     }
   },
   mounted() {
@@ -227,14 +242,27 @@ export default {
     } else {
       this.cancelledJobs = JSON.parse(localStorage.getItem("cancelledJobs"));
     }
-    this.$root.$on("ai-form-generated", (formItems, nonce) => {
+    window.ProcessMaker.EventBus.$on("ai-form-generated", (formItems, nonce) => {
       this.previewAiChanges(formItems, nonce);
     });
-    this.$root.$on("ai-form-progress-updated", (progress, nonce) => {
+    window.ProcessMaker.EventBus.$on("ai-form-progress-updated", (progress, nonce) => {
       this.updateProgress(progress, nonce);
     });
   },
   methods: {
+    onInteractiveContentInput(element, payload) {
+      if (!element?.config?.interactive) {
+        return;
+      }
+      element.config.content = coerceHtmlContent(payload);
+    },
+    syncItemsFromParent() {
+      const fromParent =
+        this.modelValue !== undefined && this.modelValue !== null
+          ? this.modelValue
+          : this.value;
+      this.items = Array.isArray(fromParent) ? fromParent : [];
+    },
     hasError(element) {
       if (!this.validationErrors) {
         return false;
@@ -261,20 +289,20 @@ export default {
       return element.items && element.items[0] && element.items[0].length;
     },
     applyAiChanges(element) {
-      this.$root.$emit("apply-ai-changes", element);
+      window.ProcessMaker.EventBus.$emit("apply-ai-changes", element);
     },
     previewAiChanges(formItems, nonce) {
-      this.value.forEach((item) => {
+      this.items.forEach((item) => {
         if (
           item.component === "AiSection" &&
           nonce === item.config.aiConfig.nonce
         ) {
-          this.$set(item, "items", JSON.parse(JSON.stringify(formItems)));
+          item.items = JSON.parse(JSON.stringify(formItems));
         }
       });
     },
     updateProgress(progress, nonce) {
-      this.value.forEach((item) => {
+      this.items.forEach((item) => {
         if (
           item.component === "AiSection" &&
           nonce === item.config.aiConfig.nonce
@@ -282,7 +310,7 @@ export default {
           if (this.cancelledJobs.some((element) => element === nonce)) {
             return;
           }
-          this.$set(item.config.aiConfig, "progress", progress);
+          item.config.aiConfig.progress = progress;
         }
       });
     },

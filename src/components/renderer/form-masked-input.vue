@@ -75,7 +75,7 @@
 
 <script>
 import { createUniqIdsMixin } from "vue-uniq-ids";
-import { TheMask } from "vue-the-mask";
+import TheMask from "@/components/common/TheMask.vue";
 import moment from "moment";
 import {
   RequiredAsterisk,
@@ -246,7 +246,7 @@ export default {
       return JSON.parse(JSON.stringify(this.componentConfig));
     },
     mode() {
-      return this.$root.$children[0].mode;
+      return (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor';
     },
     inStandAloneMode() {
       return this.mode === 'preview' && window.exampleScreens !== undefined;

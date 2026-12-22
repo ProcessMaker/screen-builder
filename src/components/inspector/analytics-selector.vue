@@ -19,6 +19,7 @@
 const globalObject = typeof window === "undefined" ? global : window;
 
 export default {
+  inheritAttrs: false,
   props: ["value"],
   data() {
     return {

@@ -170,11 +170,11 @@
           <div class="editor-container">
             <MonacoEditor :options="monacoLargeOptions" v-model="jsonData" language="json" class="editor" @change="jsonDataChange"/>
           </div>
-          <div slot="modal-footer">
+          <template #modal-footer>
             <b-button @click="closePopup" class="btn btn-secondary text-uppercase">
               {{ $t('Close') }}
             </b-button>
-          </div>
+          </template>
         </b-modal>
       </div>
 
@@ -212,22 +212,20 @@
 </template>
 
 <script>
-import draggable from 'vuedraggable';
+import draggable from '@/components/common/Draggable.vue';
 import { dataSources, dataSourceValues } from './data-source-types';
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import { cloneDeep } from "lodash";
 import { getCollectionFieldOptions } from "../../collectionFieldUtils";
 
 export default {
+  inheritAttrs: false,
   components: {
     draggable,
     MonacoEditor,
   },
   props: ['options'],
-  model: {
-    prop: 'options',
-    event: 'change',
-  },
+  emits: ['change', 'update:modelValue', 'update:options'],
   data() {
     return {
       jsonError: '',
@@ -360,20 +358,20 @@ export default {
   },
   mounted() {
     this.initData();
-    this.$root.$on("record-list-option", (val) => {
+    window.ProcessMaker.EventBus.$on("record-list-option", (val) => {
       this.$nextTick(() => {
         this.isCollection = val === "Collection";
       });
     });
-    this.$root.$on("record-list-collection", (collectionData) => {
+    window.ProcessMaker.EventBus.$on("record-list-collection", (collectionData) => {
       this.getCollectionColumns(collectionData);
     });
-    this.$root.$on("collection-changed", (change) => {
+    window.ProcessMaker.EventBus.$on("collection-changed", (change) => {
       if(change) {
         this.optionsList = [];
       }
     });
-    this.$root.$on("option-source-changed", (change) => {
+    window.ProcessMaker.EventBus.$on("option-source-changed", (change) => {
       if(change) {
         this.optionsList = [];
       }

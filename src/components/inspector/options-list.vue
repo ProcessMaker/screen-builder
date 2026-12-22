@@ -178,11 +178,11 @@
             data-cy="inspector-monaco-json-expanded"
           />
         </div>
-        <div slot="modal-footer">
+        <template #modal-footer>
           <b-button @click="closePopup" class="btn btn-secondary text-uppercase" data-cy="inspector-monaco-json-expanded-close">
             {{ $t('Close') }}
           </b-button>
-        </div>
+        </template>
       </b-modal>
 
       <button type="button" @click="showJsonEditor = false" class="edit-json text-muted mt-1 mb-3">
@@ -257,31 +257,35 @@
 
 <script>
 import { debounce } from "lodash";
-import draggable from 'vuedraggable';
+import draggable from '@/components/common/Draggable.vue';
 import { dataSources, dataSourceValues } from './data-source-types';
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import MustacheHelper from './mustache-helper';
 import _ from 'lodash';
 import CollectionSelectList from './collection-select-list';
 
 export default {
+  inheritAttrs: false,
   components: {
     draggable,
     MonacoEditor,
     MustacheHelper,
     CollectionSelectList,
   },
-  props: ['options', 'selectedControl'],
-  model: {
-    prop: 'options',
-    event: 'change',
+  props: {
+    // Vue 3 builder uses v-model → modelValue; keep `options` for callers that pass it explicitly.
+    options: { type: Object, default: null },
+    modelValue: { type: Object, default: null },
+    selectedControl: { default: null }
   },
+  emits: ['change', 'update:modelValue', 'update:options'],
   data() {
     return {
       optionError:'',
       dragging: false,
       dataSourceValues,
-      dataSources,
+      // Keep a plain copy so Vue reactivity cannot corrupt the shared module export.
+      dataSources: dataSources.map((item) => ({ ...item })),
       dataSource: dataSourceValues.provideData,
       jsonData: '',
       key: null,
@@ -350,12 +354,18 @@ export default {
     allowMultiSelect(allow) {
       this.selectedControl.config.dataFormat = allow ? 'array' : 'string';
     },
-    options(newOptions) {
-      Object.keys(newOptions).forEach(key => {
-        if (typeof newOptions[key] !== 'undefined') {
-          this.$set(this, key, newOptions[key]);
-        }
-      });
+    options: {
+      deep: true,
+      handler(newOptions) {
+        if (this.modelValue) return; // modelValue is the source of truth for v-model
+        if (newOptions) this.hydrateFromOptions(newOptions);
+      }
+    },
+    modelValue: {
+      deep: true,
+      handler(newOptions) {
+        if (newOptions) this.hydrateFromOptions(newOptions);
+      }
     },
     dataSource(val) {
       this.showRenderAs = true;
@@ -386,7 +396,7 @@ export default {
       }
     },
     dataObjectOptions(dataObjectOptions) {
-      this.$emit('change', dataObjectOptions);
+      this.emitOptions(dataObjectOptions);
     },
     dataSourcesList() {
       if (this.dataSourcesList.some(ds => ds.value === this.selectedDataSource)) {
@@ -408,6 +418,10 @@ export default {
     }
   },
   computed: {
+    // Prefer Vue 3 v-model (modelValue) from the inspector binding.
+    boundOptions() {
+      return this.modelValue || this.options || {};
+    },
     showTypeOfValueReturned() {
       return this.dataSource !== dataSourceValues.collection
     },
@@ -415,8 +429,11 @@ export default {
       return _.get(this.endpoints, this.selectedDataSource, []);
     },
     dataSourceTypes() {
-      if (typeof this.options.allowMultiSelect === 'undefined') {
-        return [this.dataSources[0], this.$t(this.dataSources[1])];
+      if (typeof this.boundOptions.allowMultiSelect === 'undefined') {
+        return this.dataSources.map((item) => ({
+          value: item.value,
+          text: this.$t(item.text),
+        }));
       }
       return this.dataSources.map((item) => {
         return {
@@ -450,7 +467,7 @@ export default {
     dataObjectOptions() {
       if (!this.dataName) {
         // eslint-disable-next-line vue/no-side-effects-in-computed-properties
-        this.dataName = this.options.dataName ? this.options.dataName : 'response';
+        this.dataName = this.boundOptions.dataName ? this.boundOptions.dataName : 'response';
       }
       return {
         dataSource: this.dataSource,
@@ -484,26 +501,35 @@ export default {
     }, 1500);
   },
   mounted() {
-    this.dataSource = this.options.dataSource;
-    this.jsonData = this.options.jsonData;
-    this.dataName = this.options.dataName;
-    this.collectionOptions = this.options.collectionOptions;
-    this.selectedDataSource = this.options.selectedDataSource,
-    this.selectedEndPoint = this.options.selectedEndPoint,
-    this.key = this.options.key;
-    this.value = this.options.value;
-    this.pmqlQuery = this.options.pmqlQuery;
-    this.defaultOptionKey= this.options.defaultOptionKey;
-    this.selectedOptions = this.options.selectedOptions;
-    this.optionsList = this.options.optionsList ? this.options.optionsList : [];
-    this.optionsListExtra = this.options.optionsListExtra ? this.options.optionsListExtra : [];
-    this.jsonData = JSON.stringify(this.optionsList);
-    this.showRenderAs = this.options.showRenderAs;
-    this.renderAs = this.options.renderAs;
-    this.allowMultiSelect = this.options.allowMultiSelect;
-    this.valueTypeReturned = this.options.valueTypeReturned;
+    this.hydrateFromOptions(this.boundOptions);
   },
   methods: {
+    hydrateFromOptions(source) {
+      if (!source || typeof source !== 'object') return;
+      if (source.dataSource !== undefined) this.dataSource = source.dataSource;
+      if (source.jsonData !== undefined) this.jsonData = source.jsonData;
+      if (source.dataName !== undefined) this.dataName = source.dataName;
+      if (source.collectionOptions !== undefined) this.collectionOptions = source.collectionOptions;
+      if (source.selectedDataSource !== undefined) this.selectedDataSource = source.selectedDataSource;
+      if (source.selectedEndPoint !== undefined) this.selectedEndPoint = source.selectedEndPoint;
+      if (source.key !== undefined) this.key = source.key;
+      if (source.value !== undefined) this.value = source.value;
+      if (source.pmqlQuery !== undefined) this.pmqlQuery = source.pmqlQuery;
+      if (source.defaultOptionKey !== undefined) this.defaultOptionKey = source.defaultOptionKey;
+      if (source.selectedOptions !== undefined) this.selectedOptions = source.selectedOptions;
+      this.optionsList = source.optionsList ? source.optionsList : [];
+      this.optionsListExtra = source.optionsListExtra ? source.optionsListExtra : [];
+      this.jsonData = JSON.stringify(this.optionsList);
+      if (source.showRenderAs !== undefined) this.showRenderAs = source.showRenderAs;
+      if (source.renderAs !== undefined) this.renderAs = source.renderAs;
+      if (source.allowMultiSelect !== undefined) this.allowMultiSelect = source.allowMultiSelect;
+      if (source.valueTypeReturned !== undefined) this.valueTypeReturned = source.valueTypeReturned;
+    },
+    emitOptions(payload) {
+      this.$emit('change', payload);
+      this.$emit('update:modelValue', payload);
+      this.$emit('update:options', payload);
+    },
     monacoMounted(editor) {
       editor.getAction('editor.action.formatDocument').run();
     },
@@ -614,7 +640,7 @@ export default {
     },
     updateSort() {
       this.jsonData = JSON.stringify(this.optionsList);
-      this.$emit('change', this.dataObjectOptions);
+      this.emitOptions(this.dataObjectOptions);
 
     },
     showEditOption(index) {

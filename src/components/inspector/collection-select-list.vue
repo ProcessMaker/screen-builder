@@ -88,6 +88,7 @@ const CONFIG_FIELDS = [
 ];
 
 export default {
+  inheritAttrs: false,
   components: {
     MustacheHelper,
     ScreenVariableSelector

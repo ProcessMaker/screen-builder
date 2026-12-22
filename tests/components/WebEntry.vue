@@ -19,7 +19,7 @@
 
 <script>
 import moment from "moment";
-import MonacoEditor from "vue-monaco";
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 import Screens from "../e2e/fixtures/webentry.json";
 
 export default {

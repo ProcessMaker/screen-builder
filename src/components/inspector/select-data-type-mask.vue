@@ -2,17 +2,17 @@
   <div v-show="isVisible">
     <label class="typo__label">{{ maskLabel }}</label>
     <multiselect
-      v-bind="$attrs"
-      v-on="$listeners"
       :value="value"
       :placeholder="$t('Select...')"
       :show-labels="false"
       :options="maskOptions"
       :label="maskOptionsLabel"
       :class="classList"
+      @input="$emit('input', $event)"
+      @update:model-value="$emit('input', $event)"
     >
-      <template slot="noResult">{{ $t('No elements found. Consider changing the search query.') }}</template>
-      <template slot="noOptions">{{ $t('No Data Available') }}</template>
+      <template #noResult>{{ $t('No elements found. Consider changing the search query.') }}</template>
+      <template #noOptions>{{ $t('No Data Available') }}</template>
     </multiselect>
 
     <div v-if="(validator && validator.errorCount) || error" class="invalid-feedback d-block">
@@ -28,6 +28,7 @@ import FormMultiselect from './form-multiselect.vue';
 import maskConfig from '../../form-input-mask-config';
 
 export default {
+  inheritAttrs: false,
   extends: FormMultiselect,
   computed: {
     isVisible() {

@@ -24,6 +24,7 @@
 
 <script>
 export default {
+  inheritAttrs: false,
   props: {
     label: String,
     value: {
@@ -53,7 +54,9 @@ export default {
   },
   methods: {
     emitChanges() {
-      this.$emit("input", this.value);
+      const next = { ...this.settings };
+      this.$emit("input", next);
+      this.$emit("update:modelValue", next);
       this.$emit("update-state");
     },
   }

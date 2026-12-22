@@ -20,10 +20,10 @@
           @input="updateSeletected"
           @search-change="load">
 
-          <template slot="noResult">
+          <template #noResult>
               <slot name="noResult">{{ $t("No elements found. Consider changing the search query.") }}</slot>
           </template>
-          <template slot="noOptions">
+          <template #noOptions>
               <slot name="noOptions">{{ $t("No Data Available") }}</slot>
           </template>
       </multiselect>

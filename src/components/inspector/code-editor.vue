@@ -44,9 +44,10 @@
 </template>
 
 <script>
-import MonacoEditor from 'vue-monaco';
+import MonacoEditor from '@/components/common/MonacoEditor.vue';
 
 export default {
+  inheritAttrs: false,
   name: 'CodeEditor',
   props: {
     value: {

@@ -84,7 +84,7 @@ export default {
         return;
       }
 
-      this.$delete(this.defaultsFormData, '_parent');
+      delete this.defaultsFormData._parent;
       
       this.lastSetTransientData = _.cloneDeep(this.defaultsFormData);
       this.transientData = _.cloneDeep(this.defaultsFormData);

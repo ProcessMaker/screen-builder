@@ -9,6 +9,7 @@
 import { FormInput, FormCheckbox } from '@processmaker/vue-form-elements';
 
 export default {
+  inheritAttrs: false,
   props: ['value', 'selectedControl'],
   components: {
     FormInput,
@@ -29,7 +30,7 @@ export default {
       },
     },
     mode() {
-      return this.$root.$children[0].mode;
+      return (window.ProcessMaker && window.ProcessMaker.screen && window.ProcessMaker.screen.mode) || 'editor';
     },
   },
   watch: {

@@ -114,6 +114,7 @@
 
 <script>
 export default {
+  inheritAttrs: false,
   name: 'VariablesToSubmit',
   props: {
     value: {

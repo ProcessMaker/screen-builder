@@ -440,7 +440,7 @@ export const WithNestedScreen = {
         console.log('✅ Nested screen data loaded:', window.nestedScreens);
       }
     },
-    beforeDestroy() {
+    beforeUnmount() {
       // Cleanup
       if (typeof window !== 'undefined' && window.nestedScreens) {
         delete window.nestedScreens['id_123'];
@@ -508,7 +508,7 @@ export const WithNestedScreenPreSelected = {
         console.log('✅ Nested screen data loaded:', window.nestedScreens);
       }
     },
-    beforeDestroy() {
+    beforeUnmount() {
       if (typeof window !== 'undefined' && window.nestedScreens) {
         delete window.nestedScreens['id_123'];
       }
@@ -675,7 +675,7 @@ export const WithMultipleNestedScreens = {
         console.log('✅ Multiple nested screens loaded:', window.nestedScreens);
       }
     },
-    beforeDestroy() {
+    beforeUnmount() {
       if (typeof window !== 'undefined' && window.nestedScreens) {
         delete window.nestedScreens['id_100'];
         delete window.nestedScreens['id_200'];
