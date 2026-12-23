@@ -1,6 +1,9 @@
 <template>
+  <div v-if="missingInDesign" class="alert-danger bg-transparent p-2">
+    {{ $t("The linked screen no longer exists.") }}
+  </div>
   <vue-form-renderer
-    v-if="!ancestorScreens.includes(screenTitle)"
+    v-else-if="!ancestorScreens.includes(screenTitle)"
     ref="nestedScreen"
     class="form-nested-screen"
     :placeholder="placeholder"
@@ -37,6 +40,9 @@ export default {
   components:{
     VueFormRenderer
   },
+  inject: {
+    nestedScreenReferences: { default: null },
+  },
   props: {
     name: String,
     screen: Number,
@@ -59,6 +65,9 @@ export default {
     };
   },
   computed: {
+    missingInDesign() {
+      return this.nestedScreenReferences?.isMissing(this.screen) && this.isInScreenBuilder();
+    },
     isDisabled() {
       return Boolean(
         this.disabled === true
@@ -151,8 +160,14 @@ export default {
       this.screenTitle = null;
 
       if (id) {
-        this.$dataProvider.getScreen(id)
+        const lookup = this.nestedScreenReferences
+          ? this.nestedScreenReferences.load(id)
+          : this.$dataProvider.getScreen(id);
+        lookup
           .then(response => {
+            if (!response || this.screen !== id || this._isDestroyed) {
+              return;
+            }
             this.config = response.data.config;
             this.hideSubmitButtons(this.config);
             this.computed = response.data.computed;
@@ -177,8 +192,9 @@ export default {
       }
     },
     errors() {
-      this.$refs.nestedScreen.isValid();
-      return this.$refs.nestedScreen.errors;
+      const renderer = this.$refs.nestedScreen;
+      renderer?.isValid();
+      return renderer?.errors;
     },
   },
   watch: {

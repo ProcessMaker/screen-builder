@@ -1,5 +1,5 @@
 <template>
-  <div>
+  <div v-if="showSelector">
     <label class="typo__label">{{ label }}</label>
     <multiselect
       :value="selectedOption"
@@ -22,7 +22,10 @@
         <slot name="noOptions">{{ $t("No Data Available") }}</slot>
       </template>
     </multiselect>
-    <div v-if="value" class="screen-link mt-2">
+    <p v-if="missingNestedScreen" class="alert-danger bg-transparent mt-2 mb-0">
+      {{ $t("The linked screen no longer exists. Select another screen or remove this control.") }}
+    </p>
+    <div v-else-if="value" class="screen-link mt-2">
       <a :href="`/designer/screen-builder/${value}/edit`" target="_blank">
         {{ $t("Open Screen") }}
         <i class="ml-1 fas fa-external-link-alt" />
@@ -38,9 +41,23 @@ import { formTypes } from "@/global-properties";
 
 const globalObject = typeof window === "undefined" ? global : window;
 
+function containsControl(items, control) {
+  if (Array.isArray(items)) {
+    return items.some((item) => containsControl(item, control));
+  }
+  return items === control || (Array.isArray(items?.items) && containsControl(items.items, control));
+}
+
 export default {
   mixins: [multiselectApi],
+  inject: {
+    nestedScreenReferences: { default: null },
+  },
   props: {
+    selectedControl: {
+      type: Object,
+      default: null
+    },
     api: {
       type: String,
       default: "screens"
@@ -56,6 +73,17 @@ export default {
     validateNested: {
       type: Boolean,
       default: false
+    }
+  },
+  computed: {
+    isNestedScreenSelector() {
+      return this.selectedControl?.component === "FormNestedScreen" && this.api === "screens";
+    },
+    missingNestedScreen() {
+      return this.isNestedScreenSelector && this.nestedScreenReferences?.isMissing(this.value);
+    },
+    showSelector() {
+      return !this.missingNestedScreen || containsControl(this.builder.extendedPages, this.selectedControl);
     }
   },
   mounted() {
@@ -76,6 +104,17 @@ export default {
     this.fields = "screens.id,title";
   },
   methods: {
+    loadSelected(value) {
+      if (!this.isNestedScreenSelector || !this.nestedScreenReferences) {
+        return multiselectApi.methods.loadSelected.call(this, value);
+      }
+
+      return this.nestedScreenReferences.load(value).then((response) => {
+        if (response && value === this.value) {
+          this.selectedOption = response.data;
+        }
+      });
+    },
     isNavButton(item) {
       return (
         item.config &&

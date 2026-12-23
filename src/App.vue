@@ -329,6 +329,7 @@ import VueFormBuilder from "./components/vue-form-builder.vue";
 import VueFormRenderer from "./components/vue-form-renderer.vue";
 import ScreenToolbar from "./components/ScreenToolbar.vue";
 import canOpenJsonFile from "./mixins/canOpenJsonFile";
+import { NestedScreenReferences } from "./nested-screen-references";
 
 // Bring in our initial set of controls
 import controlConfig from "./form-builder-controls";
@@ -396,7 +397,7 @@ export default {
     WatchersPopup,
     ScreenToolbar,
   },
-  mixins: [canOpenJsonFile],
+  mixins: [canOpenJsonFile, NestedScreenReferences],
   data() {
     return {
       previewDataStringify: "",
