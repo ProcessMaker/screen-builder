@@ -399,6 +399,21 @@ export default {
       // Assign value decrypted
       this.localValue = decryptedValue;
     },
+    encryptedRequestContext() {
+      const task = this.$root?.task || {};
+      const request = this.$root?.request || {};
+      const requestedScreen = this.$root?.screenRequested || {};
+      const authParams = window?.PM4ConfigOverrides?.authParams || {};
+      const context = {
+        screen_id: task?.screen?.screen_id || authParams.screen_id || requestedScreen.screen_id || requestedScreen.id,
+        task_id: task?.id || authParams.task_id || null,
+        request_id: task?.process_request_id || authParams.request_id || request?.id || null,
+      };
+
+      return Object.fromEntries(
+        Object.entries(context).filter(([, value]) => value !== null && value !== undefined && value !== "")
+      );
+    },
     concealOrReveal() {
       // Execute only if "encrypted" attribute is enabled
       if (this.encryptedConfig?.encrypted) {
@@ -410,7 +425,7 @@ export default {
                 uuid: uuidValidate(this.value) ? this.value : null,
                 field_name: this.name,
                 plain_text: this.localValue,
-                screen_id: this.$root.task?.screen?.screen_id || window?.PM4ConfigOverrides?.authParams?.screen_id
+                ...this.encryptedRequestContext()
               };
 
               // Call endpoint to encrypt data
@@ -441,7 +456,7 @@ export default {
             const dataToDecrypt = {
               uuid: this.value,
               field_name: this.name,
-              screen_id: this.$root.task?.screen?.screen_id || window?.PM4ConfigOverrides?.authParams?.screen_id
+              ...this.encryptedRequestContext()
             };
 
             // Call endpoint to decrypt data
