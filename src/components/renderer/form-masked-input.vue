@@ -402,9 +402,10 @@ export default {
     encryptedRequestContext() {
       const task = this.$root?.task || {};
       const request = this.$root?.request || {};
+      const requestedScreen = this.$root?.screenRequested || {};
       const authParams = window?.PM4ConfigOverrides?.authParams || {};
       const context = {
-        screen_id: task?.screen?.screen_id || authParams.screen_id,
+        screen_id: task?.screen?.screen_id || authParams.screen_id || requestedScreen.screen_id || requestedScreen.id,
         task_id: task?.id || authParams.task_id || null,
         request_id: task?.process_request_id || authParams.request_id || request?.id || null,
       };
